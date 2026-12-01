@@ -1,0 +1,1 @@
+This Version of MOS, MOS2, expands on the Moment-of Symmetry project. It includes the ability to amplify the ratio of a given scale using a slider to change the relative ratio between the high number of steps and the low number of steps in a symmetrical scale. In addition, there is button that will tune the keyboard to the amplified scale.
