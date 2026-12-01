@@ -1,0 +1,1721 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>Scale Explorer — 32 voices · v4</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f4f1e8;
+      --surface: #fffdf7;
+      --surface-2: #e9e5da;
+      --ink: #17201d;
+      --muted: #58635f;
+      --line: #c9c5b9;
+      --accent: #d14b2f;
+      --accent-2: #0f7467;
+      --accent-soft: #f5d9cf;
+      --key: #fdfbf4;
+      --key-down: #173f39;
+      --key-ink: #14211e;
+      --shadow: 0 18px 45px rgba(35, 37, 31, .10);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #121816;
+        --surface: #1b2421;
+        --surface-2: #26312d;
+        --ink: #eef3ed;
+        --muted: #adbab4;
+        --line: #3e4b46;
+        --accent: #ff795b;
+        --accent-2: #55cdbb;
+        --accent-soft: #4a2924;
+        --key: #202b27;
+        --key-down: #61d3bf;
+        --key-ink: #eff6f1;
+        --shadow: 0 18px 45px rgba(0, 0, 0, .25);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--paper); }
+    body {
+      margin: 0;
+      min-width: 0;
+      font-family: "IBM Plex Sans", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, transparent 0 49.88%, color-mix(in srgb, var(--line) 32%, transparent) 50%, transparent 50.12%) 0 0/44px 44px,
+        linear-gradient(transparent 0 49.88%, color-mix(in srgb, var(--line) 28%, transparent) 50%, transparent 50.12%) 0 0/44px 44px,
+        var(--paper);
+      min-height: 100vh;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent-2) 45%, transparent); outline-offset: 2px; }
+    .page { width: min(1420px, 100%); margin: 0 auto; padding: 22px clamp(14px, 3vw, 42px) 56px; }
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, .55fr);
+      gap: 28px;
+      align-items: end;
+      margin: 6px 0 22px;
+    }
+    h1 { font-size: clamp(2rem, 5vw, 4.8rem); line-height: .93; letter-spacing: -.055em; margin: 0; max-width: 760px; font-weight: 600; }
+    .intro p { color: var(--muted); margin: 0; line-height: 1.55; font-size: .98rem; max-width: 460px; }
+    .workspace { display: grid; grid-template-columns: minmax(270px, 330px) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .panel { background: color-mix(in srgb, var(--surface) 96%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow); }
+    .controls { padding: 20px; position: sticky; top: 14px; }
+    .section + .section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    h2 { font-size: 1rem; margin: 0; letter-spacing: -.01em; }
+    .hint { color: var(--muted); font-size: .76rem; }
+    .field { display: grid; gap: 6px; margin-top: 12px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { font-size: .78rem; color: var(--muted); font-weight: 500; }
+    input[type="number"], input[type="text"], select {
+      width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--line); background: var(--paper); border-radius: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent-2); margin: 2px 0; }
+    .range-label { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+    output { font-family: "IBM Plex Mono", monospace; color: var(--ink); }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+    .seg button { border: 0; border-right: 1px solid var(--line); background: var(--paper); padding: 9px 4px; font-size: .77rem; }
+    .seg button:last-child { border-right: 0; }
+    .seg button.active { background: var(--ink); color: var(--paper); }
+    .seg.two { grid-template-columns: repeat(2, 1fr); }
+    .field-note { color: var(--muted); font-size: .69rem; line-height: 1.35; margin-top: 2px; }
+    .field input:disabled { opacity: .58; cursor: not-allowed; background: var(--surface-2); }
+    .preset-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { border: 1px solid var(--line); border-radius: 100px; background: transparent; padding: 7px 10px; font-size: .78rem; }
+    .chip:hover { border-color: var(--accent-2); }
+    .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+    .action { width: 100%; border: 0; background: var(--accent-2); color: #fff; border-radius: 5px; min-height: 43px; font-weight: 600; margin-top: 12px; }
+    .error { min-height: 18px; color: var(--accent); font-size: .76rem; margin-top: 7px; line-height: 1.35; }
+    .main-panel { overflow: clip; }
+    .overview { display: grid; grid-template-columns: minmax(300px, .85fr) minmax(360px, 1.15fr); min-height: 470px; }
+    .wheel-wrap { padding: clamp(18px, 3vw, 34px); border-right: 1px solid var(--line); display: grid; place-items: center; position: relative; }
+    #wheel { width: min(100%, 410px); aspect-ratio: 1; overflow: visible; }
+    .wheel-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+    .wheel-tick { stroke: var(--line); stroke-width: 1; }
+    .wheel-arc { fill: none; stroke: var(--accent-2); stroke-width: 4; stroke-linecap: round; }
+    .wheel-node { cursor: pointer; }
+    .wheel-node circle { fill: var(--surface); stroke: var(--accent-2); stroke-width: 2; transition: .12s ease; }
+    .wheel-node text { fill: var(--ink); font: 500 12px "IBM Plex Mono", monospace; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .wheel-node:hover circle, .wheel-node.active circle { fill: var(--accent); stroke: var(--accent); }
+    .wheel-node:hover text, .wheel-node.active text { fill: #fff; }
+    .wheel-center-main { fill: var(--ink); font: 600 29px "IBM Plex Sans", sans-serif; text-anchor: middle; }
+    .wheel-center-sub { fill: var(--muted); font: 12px "IBM Plex Mono", monospace; text-anchor: middle; }
+    .readout { padding: clamp(20px, 3vw, 34px); display: flex; flex-direction: column; min-width: 0; }
+    .scale-title { display: flex; gap: 12px; align-items: start; justify-content: space-between; }
+    .scale-title h2 { font-size: clamp(1.45rem, 2.4vw, 2.3rem); letter-spacing: -.04em; }
+    .scale-badge { border: 1px solid var(--line); border-radius: 100px; padding: 5px 9px; font-family: "IBM Plex Mono", monospace; font-size: .7rem; white-space: nowrap; }
+    .pattern { font: 500 clamp(1rem, 2vw, 1.35rem) "IBM Plex Mono", monospace; color: var(--accent); margin: 12px 0 20px; overflow-wrap: anywhere; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .metric { background: var(--surface); padding: 12px; min-width: 0; }
+    .metric span { color: var(--muted); font-size: .7rem; display: block; margin-bottom: 5px; }
+    .metric strong { font: 500 .9rem "IBM Plex Mono", monospace; }
+    .degree-table { margin-top: 20px; min-width: 0; }
+    .degree-row { display: grid; grid-template-columns: 34px minmax(50px, .6fr) minmax(72px, 1fr) 68px 70px; gap: 10px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--line); font-size: .76rem; }
+    .degree-row:first-child { border-top: 1px solid var(--line); }
+    .degree-row > :nth-child(1), .degree-row > :nth-child(2), .degree-row > :nth-child(4), .degree-row > :nth-child(5) { font-family: "IBM Plex Mono", monospace; }
+    .bar { height: 6px; background: var(--surface-2); overflow: hidden; border-radius: 10px; }
+    .bar > i { display: block; height: 100%; background: var(--accent-2); }
+    .edge-angle { fill: var(--muted); font: 500 9px "IBM Plex Mono", monospace; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+    .mode-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 22px; }
+    .mode-btn { min-width: 34px; height: 34px; border: 1px solid var(--line); background: transparent; border-radius: 4px; font-family: "IBM Plex Mono", monospace; }
+    .mode-btn.active { background: var(--ink); color: var(--paper); }
+    .synth { border-top: 1px solid var(--line); padding: clamp(18px, 3vw, 32px); }
+    .synth-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    .synth-head h2 { font-size: 1.15rem; }
+    .transport { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .transport button { min-height: 36px; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 7px 11px; }
+    .transport button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .transport button.on { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+    .synth-controls { display: grid; grid-template-columns: 1.1fr repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+    .synth-controls + .synth-controls { grid-template-columns: repeat(5, 1fr); margin-top: 12px; }
+    .mini-control { min-width: 0; }
+    .mini-control label { display: flex; justify-content: space-between; gap: 8px; }
+    .mini-control select { margin-top: 5px; min-height: 36px; padding: 5px 8px; }
+    .keyboard-stack { display: grid; gap: 9px; touch-action: none; user-select: none; }
+    .keyboard-lane { min-width: 0; }
+    .keyboard-lane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 2px 4px; color: var(--muted); font-size: .68rem; }
+    .keyboard-lane-head strong { color: var(--ink); font: 500 .72rem "IBM Plex Mono", monospace; }
+    .keyboard { display: grid; grid-template-columns: repeat(var(--keys), minmax(0, 1fr)); gap: 4px; }
+    .key { position: relative; min-width: 0; min-height: 82px; border: 1px solid var(--line); background: var(--key); color: var(--key-ink); border-radius: 4px 4px 7px 7px; padding: 7px 6px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; transition: background .08s ease, transform .08s ease; overflow: hidden; }
+    .key::after { content: ""; position: absolute; width: 42px; height: 42px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 50%; right: -17px; bottom: -17px; }
+    .key.active { background: var(--key-down); color: var(--paper); transform: translateY(2px); }
+    .key .degree { font: 500 .68rem "IBM Plex Mono", monospace; opacity: .7; }
+    .key .note { font-weight: 600; font-size: .82rem; }
+    .key .cents { font: .58rem "IBM Plex Mono", monospace; opacity: .72; white-space: nowrap; }
+    .key.shortcut { border-top: 3px solid var(--accent); }
+    .key.unassigned { opacity: .28; border-top-color: var(--line); cursor: default; }
+    .key.unassigned::after { display: none; }
+    .statusline { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .72rem; margin-top: 12px; }
+    .statusline kbd { font: 500 .7rem "IBM Plex Mono", monospace; border: 1px solid var(--line); background: var(--surface-2); padding: 1px 5px; border-radius: 3px; }
+    .lab { margin-top: 18px; padding: 20px; }
+    .lab-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .lab article { border-top: 2px solid var(--ink); padding-top: 12px; }
+    .lab h3 { font-size: .92rem; margin: 0 0 7px; }
+    .lab p { color: var(--muted); margin: 0 0 12px; font-size: .78rem; line-height: 1.45; }
+    .lab button { border: 1px solid var(--line); background: var(--surface); padding: 8px 10px; border-radius: 4px; font-size: .77rem; }
+    .neighbor-list { display: grid; gap: 7px; margin-top: 10px; }
+    .neighbor { display: flex; justify-content: space-between; gap: 8px; align-items: center; font: .72rem "IBM Plex Mono", monospace; padding: 7px 8px; background: var(--paper); border: 1px solid var(--line); }
+    .neighbor button { padding: 4px 7px; }
+    .mini-btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 10px; border-radius: 4px; font-size: .77rem; width: 100%; }
+    .cmp-table { border-collapse: collapse; font: .72rem "IBM Plex Mono", monospace; }
+    .cmp-table td, .cmp-table th { border: 1px solid var(--line); padding: 3px 6px; text-align: right; }
+    .cmp-table td:first-child, .cmp-table th:first-child { text-align: left; }
+    .cmp-table tr.maxdelta { background: var(--accent-soft); font-weight: 600; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .matrix-wrap { overflow-x: auto; }
+    .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; }
+    .sw-a { background: var(--accent-2); }
+    .sw-b { background: var(--accent); }
+    .wheel-arc-b { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
+    .wheel-node-b circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+    .wheel-node-b text { fill: var(--ink); font: 500 10px "IBM Plex Mono", monospace; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .wheel-node-b:hover circle { fill: var(--accent); }
+    .wheel-node-b:hover text { fill: #fff; }
+    @media (max-width: 980px) { .compare-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 980px) {
+      .intro { grid-template-columns: 1fr; }
+      .workspace { grid-template-columns: 1fr; }
+      .controls { position: static; }
+      .overview { grid-template-columns: 1fr; }
+      .wheel-wrap { border-right: 0; border-bottom: 1px solid var(--line); }
+      .synth-controls { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 620px) {
+      .page { padding: 14px 10px 40px; }
+      .intro { gap: 12px; margin-bottom: 15px; }
+      .intro p { font-size: .88rem; }
+      .controls { padding: 16px; }
+      .overview { min-height: 0; }
+      .wheel-wrap { padding: 16px; }
+      #wheel { max-width: 330px; }
+      .readout { padding: 18px 16px; }
+      .metrics { grid-template-columns: 1fr; }
+      .metric { display: flex; justify-content: space-between; align-items: baseline; }
+      .degree-row { grid-template-columns: 25px 42px minmax(54px,1fr) 57px 59px; gap: 5px; font-size: .65rem; }
+      .synth { padding: 18px 12px; }
+      .synth-head { align-items: flex-start; flex-direction: column; }
+      .transport { justify-content: flex-start; }
+      .synth-controls { grid-template-columns: 1fr 1fr; }
+      .keyboard-stack { gap: 7px; }
+      .keyboard { gap: 2px; }
+      .keyboard-lane-head { font-size: .61rem; }
+      .keyboard-lane-head strong { font-size: .65rem; }
+      .key { min-height: 58px; padding: 5px 3px; border-radius: 3px 3px 5px 5px; }
+      .key::after { width: 28px; height: 28px; right: -13px; bottom: -13px; }
+      .key .degree { font-size: .57rem; }
+      .key .note { font-size: .68rem; }
+      .key .cents { display: none; }
+      .lab-grid { grid-template-columns: 1fr; }
+      .statusline { align-items: flex-start; flex-direction: column; }
+    }
+    .mono { font-family: "IBM Plex Mono", monospace; }
+    .amp-intro { color: var(--muted); font-size: .86rem; line-height: 1.55; margin: 0 0 10px; max-width: 920px; }
+    .amp-facts { margin: 14px 0 6px; }
+    .amp-facts p { margin: 7px 0; font-size: .86rem; line-height: 1.55; }
+    .amp-table { border-collapse: collapse; font: .72rem "IBM Plex Mono", monospace; width: 100%; }
+    .amp-table td, .amp-table th { border: 1px solid var(--line); padding: 4px 7px; text-align: right; white-space: nowrap; }
+    .amp-table td:nth-child(6), .amp-table th:nth-child(6), .amp-table td:last-child, .amp-table th:last-child { text-align: left; }
+    .amp-table tr.current { background: var(--accent-soft); font-weight: 600; }
+    .amp-table tr.zero td { border-top: 2px solid var(--accent-2); }
+    .amp-table tr.flip td { border-bottom: 2px solid var(--accent); }
+    .amp-knob-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 16px; }
+    .amp-step { width: auto; white-space: nowrap; }
+    .amp-readout { font: .78rem "IBM Plex Mono", monospace; margin-top: 12px; padding: 10px 12px; background: var(--paper); border: 1px solid var(--line); line-height: 1.7; overflow-wrap: anywhere; }
+    .amp-readout b { color: var(--accent); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+<main class="page">
+  <p><h2>Build the scale.<br>Then hear its shape.</h2>  
+  <section class="intro">
+    Describe any equal division as whole-number steps. Rotate it, inspect its cents and angles, and play it with a polyphonic subtractive synth.
+  </section>
+
+  <div class="workspace">
+    <aside class="panel controls" aria-label="Scale controls">
+      <section class="section">
+        <div class="section-head"><h2>Tuning</h2><span class="hint">bell = lowest row</span></div>
+        <div class="field"><label for="edo">Equal divisions</label><input id="edo" aria-label="Equal divisions" type="number" min="5" max="1200" value="29" inputmode="numeric"></div>
+        <div class="field">
+          <label>Bell reference</label>
+          <div class="seg two" role="group" aria-label="Bell reference method">
+            <button class="bell-method active" data-bell-method="pitch">Named pitch</button>
+            <button class="bell-method" data-bell-method="frequency">Exact Hz</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="bellNote">Bell note</label><input id="bellNote" aria-label="Bell note, such as A2 or B flat 3" type="text" value="C4" spellcheck="false" autocomplete="off"></div>
+          <div class="field"><label for="baseFreq">Frequency (Hz)</label><input id="baseFreq" aria-label="Exact bell frequency in hertz" type="number" min="20" max="1125" value="261.63" step="0.01" inputmode="decimal" disabled></div>
+        </div>
+        <div class="field-note" id="bellHint">C4 = 261.63 Hz · A4 is calibrated to 440 Hz</div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Construction</h2><span class="hint" id="sumHint">sum 29 / 29</span></div>
+        <div class="seg" role="group" aria-label="Scale construction method">
+          <button class="method active" data-method="custom">Pattern</button>
+          <button class="method" data-method="even">Even</button>
+          <button class="method" data-method="mos">MOS</button>
+        </div>
+        <div id="customFields">
+          <div class="field"><label for="pattern">Step pattern</label><input id="pattern" aria-label="Step pattern" type="text" value="3-3-4-3-3-3-4-3-3" spellcheck="false"></div>
+        </div>
+        <div id="evenFields" hidden>
+          <div class="field"><label for="noteCount">Notes in scale</label><input id="noteCount" aria-label="Notes in scale" type="number" min="3" max="16" value="9"></div>
+        </div>
+        <div id="mosFields" hidden>
+          <div class="field-row">
+            <div class="field"><label for="generator">Generator steps</label><input id="generator" aria-label="Generator steps" type="number" min="1" max="28" value="17"></div>
+            <div class="field"><label for="mosCount">Notes</label><input id="mosCount" aria-label="MOS notes" type="number" min="3" max="16" value="7"></div>
+          </div>
+        </div>
+        <button class="action" id="apply">Apply scale</button>
+        <div class="error" id="error" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Starting points</h2><span class="hint">29-EDO · 51-EDO · 12-EDO</span></div>
+          <button class="chip active" data-edo="29" data-pattern="3-3-4-3-3-3-4-3-3">Most-even 9</button>
+          <button class="chip" data-edo="29" data-pattern="5-5-5-2-5-5-2">Fifth MOS 7</button>
+          <button class="chip" data-edo="29" data-pattern="5-5-7-5-7">Fifth MOS 5</button>
+          <button class="chip" data-edo="29" data-pattern="3-4-6-3-3-8-2">Gapped 7</button>
+          <button class="chip" data-edo="12" data-pattern="2-2-1-2-2-2-1">12-EDO major</button>
+          <button class="chip" data-edo="51" data-pattern="9-9-3-9-9-9-3">Stretched major · 51-EDO</button>
+          <button class="chip" data-edo="29" data-pattern="5-5-2-5-5-5-2">Stretched major · 29-EDO</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Compare A / B</h2><span class="hint">same bell &amp; voice</span></div>
+        <div class="seg two" role="group" aria-label="Active scale slot">
+          <button class="slot-btn active" id="slotA" data-slot="A">Scale A</button>
+          <button class="slot-btn" id="slotB" data-slot="B">Scale B</button>
+        </div>
+        <div class="field-row">
+          <div class="field"><button class="mini-btn" id="swapSlots">Swap A ⇄ B</button></div>
+          <div class="field"><button class="mini-btn" id="copyAB">Copy A → B</button></div>
+        </div>
+        <div class="field"><button class="mini-btn" id="copyBA">Copy B → A</button></div>
+        <div class="field-note" id="slotAInfo"></div>
+        <div class="field-note" id="slotBInfo"></div>
+        <div class="field-note"><label><input id="overlayOn" type="checkbox" style="width:16px;min-height:16px;vertical-align:middle"> Overlay A and B on the wheel</label></div>
+        <div class="field-note" id="wheelLegend" hidden><span class="swatch sw-a"></span> A &nbsp; <span class="swatch sw-b"></span> B</div>
+        <div class="field-note">Swap shortcut: <kbd>`</kbd> (backtick) — it is not a note key. The keyboard, bell and voice stay the same; only the scale changes.</div>
+      </section>
+    </aside>
+
+    <section class="panel main-panel">
+      <div class="overview">
+        <div class="wheel-wrap"><svg id="wheel" viewBox="0 0 420 420" role="img" aria-label="Scale positions around the octave"></svg></div>
+        <div class="readout">
+          <div class="scale-title"><h2 id="scaleName">Most-even 9</h2><span class="scale-badge" id="edoBadge">29-EDO</span></div>
+          <div class="pattern" id="patternReadout">3 · 3 · 4 · 3 · 3 · 3 · 4 · 3 · 3</div>
+          <div class="metrics">
+            <div class="metric"><span>Smallest step</span><strong id="smallest">124.14¢</strong></div>
+            <div class="metric"><span>Largest step</span><strong id="largest">165.52¢</strong></div>
+            <div class="metric"><span>Evenness spread</span><strong id="spread">41.38¢</strong></div>
+          </div>
+          <div class="degree-table" id="degreeTable"></div>
+          <div class="mode-strip" id="modeStrip" aria-label="Rotate scale mode"></div>
+        </div>
+      </div>
+
+      <section class="synth" aria-label="Synthesizer">
+        <div class="synth-head">
+          <div><h2>Playable instrument</h2><span class="hint">every key advances one scale degree · each row starts an octave higher</span></div>
+          <div class="transport">
+            <button id="drone">Tonic drone</button>
+            <button id="stopAll">Stop</button>
+            <button class="primary" id="playScale">Play scale</button>
+          </div>
+        </div>
+        <div class="synth-controls">
+          <div class="mini-control"><label for="voice">Voice</label><select id="voice"><optgroup label="Original 20"><option value="sine">1 Pure sine</option><option value="flute">2 Flute</option><option value="panflute">3 Pan flute</option><option value="glass">4 Glass harmonica</option><option value="theremin">5 Theremin</option><option value="organ">6 Organ</option><option value="clarinet">7 Clarinet (odd harmonics)</option><option value="oboe">8 Oboe / reed</option><option value="voice">9 Voice / choir vowel</option><option value="brass">10 Brass</option><option value="strings">11 String pad</option><option value="square">12 Square lead</option><option value="sawlead">13 Saw lead</option><option value="bass">14 Bass</option><option value="pluck">15 Pluck</option><option value="harp">16 Harp</option><option value="guitar">17 Guitar</option><option value="marimba">18 Marimba</option><option value="vibraphone">19 Vibraphone</option><option value="bell">20 Bell (FM)</option></optgroup><optgroup label="Voice Lab 12"><option value="round-lead" selected>21 Round Lead</option><option value="warm-flute">22 Warm Flute</option><option value="mellow-brass">23 Mellow Brass</option><option value="velvet-strings">24 Velvet Strings</option><option value="warm-organ">25 Warm Organ</option><option value="soft-ep">26 Soft EP</option><option value="nylon-pluck">27 Nylon Pluck</option><option value="deep-pad">28 Deep Pad</option><option value="round-clarinet">29 Round Clarinet</option><option value="amp-friendly">30 Amp-Friendly</option><option value="warm-harp-bell">31 Warm Harp Bell</option><option value="warm-choir">32 Warm Choir</option></optgroup></select></div>
+          <div class="mini-control"><label for="cutoff">Cutoff (cap) <output id="cutoffOut">7.0k</output></label><input id="cutoff" aria-label="Tracking low-pass cap" type="range" min="250" max="7000" value="7000" step="50"></div>
+          <div class="mini-control"><label for="attack">Attack <output id="attackOut">30ms</output></label><input id="attack" aria-label="Attack time" type="range" min="5" max="800" value="30" step="5"></div>
+          <div class="mini-control"><label for="release">Release <output id="releaseOut">500ms</output></label><input id="release" aria-label="Release time" type="range" min="30" max="2400" value="500" step="10"></div>
+          <div class="mini-control"><label for="tempo">Tempo <output id="tempoOut">112</output></label><input id="tempo" aria-label="Playback tempo" type="range" min="45" max="220" value="112"></div>
+          <div class="mini-control"><label for="volume">Volume <output id="volumeOut">65%</output></label><input id="volume" aria-label="Master volume" type="range" min="0" max="100" value="65"></div>
+        </div>
+        <div class="synth-controls">
+          <div class="mini-control"><label for="brightness">Brightness <output id="brightnessOut">1.00×</output></label><input id="brightness" aria-label="Brightness, tracking low-pass multiplier" type="range" min="0.5" max="2" value="1" step="0.05"></div>
+          <div class="mini-control"><label for="body">Body (sub) <output id="bodyOut">100%</output></label><input id="body" aria-label="Body, sub octave level" type="range" min="0" max="100" value="100" step="5"></div>
+          <div class="mini-control"><label for="warmth">Warmth <output id="warmthOut">100%</output></label><input id="warmth" aria-label="Warmth, soft saturation amount" type="range" min="0" max="100" value="100" step="5"></div>
+          <div class="mini-control"><label for="bassOctaveOn">Bass octave</label><span><input id="bassOctaveOn" type="checkbox" style="width:18px;min-height:18px;vertical-align:middle"> On</span></div>
+          <div class="mini-control"><label for="bassOctaveLevel">Bass octave level <output id="bassOctaveLevelOut">50%</output></label><input id="bassOctaveLevel" aria-label="Bass octave level" type="range" min="0" max="100" value="50" step="5"></div>
+        </div>
+        <div class="synth-controls">
+          <div class="mini-control"><label for="delayOn">Delay</label><span><input id="delayOn" type="checkbox" style="width:18px;min-height:18px;vertical-align:middle"> On</span></div>
+          <div class="mini-control"><label for="delayMix">Delay mix <output id="delayMixOut">50%</output></label><input id="delayMix" aria-label="Delay mix" type="range" min="0" max="100" value="50" step="5" disabled></div>
+          <div class="mini-control"><label for="hpOn">High-pass 41 Hz</label><span><input id="hpOn" type="checkbox" checked style="width:18px;min-height:18px;vertical-align:middle"> On</span></div>
+          <div class="mini-control"><label for="lpOn">Low-pass 4975 Hz</label><span><input id="lpOn" type="checkbox" checked style="width:18px;min-height:18px;vertical-align:middle"> On</span></div>
+          <div class="mini-control"><label>Bus filters</label><span class="hint">Delay is 0.18 s, feedback 0.12, and off by default — it was always on in v1 and degraded the voices. Bus filters, from your measured Audacity curve: HP 41 Hz, then LP 4975 Hz, before the compressor. No 2400 / 4000 Hz notches here — those were for one ensemble recording, not a synth-wide cut.</span></div>
+        </div>
+        <p class="field-note">Voice colour for the Voice Lab voices (21–32), harmless for the original 20. Brightness multiplies the tracking low-pass cutoff. Body is the sub octave. Warmth is gentle tanh saturation after the filter. Bass octave is two detuned sines an octave below every note, straight to the envelope gain, bypassing the filter — not normalised, so it adds up as notes stack. Cutoff above is a <b>cap</b> on the tracking low-pass, not a fixed filter: at 7000 Hz the voices sound as designed, and lowering it only caps the top of the tracking filter. Non-rich voices keep their own spec filters (Brass 1800 Hz, String pad 2500 Hz, and so on) and are not run through this cap.</p>
+        <div class="keyboard-stack" id="keyboard" aria-label="Four-octave computer keyboard instrument"></div>
+        <div class="statusline"><span id="audioStatus">Audio starts on your first note.</span><span>Low to high: <kbd>Z</kbd>–<kbd>/</kbd>, <kbd>A</kbd>–<kbd>'</kbd>, <kbd>Q</kbd>–<kbd>]</kbd>, <kbd>1</kbd>–<kbd>=</kbd></span></div>
+      </section>
+    </section>
+  </div>
+
+  <section class="panel lab compare-panel">
+    <div class="section-head"><h2>Compare A and B</h2><span class="hint">same bell · same voice · same keyboard</span></div>
+    <div class="compare-grid">
+      <article>
+        <h3>Degrees side by side</h3>
+        <p>Delta is B minus A, in cents. The largest move is highlighted.</p>
+        <div id="deltaTable"></div>
+      </article>
+      <article>
+        <h3>Closeness to just intonation</h3>
+        <p>Nearest 5-limit ratio (1/1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8, 2/1) and error against 12-EDO major, per degree.</p>
+        <div id="justTable"></div>
+      </article>
+    </div>
+    <div class="compare-grid">
+      <article>
+        <h3>Chord qualities — A</h3>
+        <div id="chordTableA"></div>
+      </article>
+      <article>
+        <h3>Chord qualities — B</h3>
+        <div id="chordTableB"></div>
+      </article>
+    </div>
+    <article>
+      <h3>Interval matrix — active scale (<span id="matrixSlot">A</span>)</h3>
+      <p>All pairwise intervals in cents: rows = from degree, columns = to degree, wrapping at the octave.</p>
+      <div id="matrixTable" class="matrix-wrap"></div>
+    </article>
+    <article>
+      <h3>Preset pairs</h3>
+      <p>Save the current A + B pair, or load a built-in one. Saved pairs live in this browser (localStorage).</p>
+      <div class="field-row">
+        <div class="field"><label for="pairName">Pair name</label><input id="pairName" type="text" value="" placeholder="e.g. Stretched major test"></div>
+        <div class="field"><label>&nbsp;</label><button class="mini-btn" id="savePair">Save current pair</button></div>
+      </div>
+      <div class="neighbor-list" id="pairList"></div>
+    </article>
+  </section>
+
+  <section class="panel lab">
+    <div class="section-head"><h2>Systematic ways outward</h2><span class="hint">starting from the current tuning</span></div>
+    <div class="lab-grid">
+      <article>
+        <h3>Evenness spine</h3>
+        <p>Distribute the octave as evenly as the EDO permits. Change cardinality without quantifying every pitch.</p>
+        <button id="makeEven">Make most-even</button>
+      </article>
+      <article>
+        <h3>Generator stack</h3>
+        <p>Stack a chosen interval, sort the resulting pitches, and read the gaps as a moment-of-symmetry family.</p>
+        <button id="makeMos">Use generator <span id="generatorEcho">17</span></button>
+      </article>
+      <article>
+        <h3>One-step transfers</h3>
+        <p>Move one EDO step across a boundary. These nearby scales preserve note count and octave.</p>
+        <div class="neighbor-list" id="neighbors"></div>
+      </article>
+      <article>
+        <h3>Same pattern, different EDO</h3>
+        <p>Stretch one step shape across EDOs, into the active slot. The shape keeps its counts of big and small steps, and for each target EDO the pair whose big/small ratio is closest to the current shape's ratio is picked — so the stretch never breaks the two-size symmetry. Ed's hand-tuned 51-EDO chip (9-9-3-9-9-9-3) is one of the allowed pairs for 51-EDO, and the ratio rule picks it from 12-EDO major.</p>
+        <div class="field"><label for="stretchPattern">Step pattern shape</label><input id="stretchPattern" type="text" value="2-2-1-2-2-2-1"></div>
+        <div class="preset-list" id="stretchEdos"></div>
+      </article>
+      <article>
+        <h3>Generator sweep</h3>
+        <p>MOS scales from the fifth generator and its neighbours, at the current note count, into the active slot.</p>
+        <div class="preset-list" id="genSweep"></div>
+      </article>
+    </div>
+  </section>
+  <section class="panel lab" id="ampSection">
+    <div class="section-head"><h2>Amplitude knob — stretch the symmetry</h2><span class="hint">acts on the active slot (<span id="ampSlot">A</span>)</span></div>
+    <p class="amp-intro">A two-size scale is two step sizes: <b>L</b>, the step on the majority positions (<b>a</b> of them — 5 of the 7 in major), and <b>s</b>, the step on the minority positions (<b>b</b> of them — 2 of the 7 in major). With <b>n = a + b</b> notes, the steps have to add up to the whole octave. Call the gap between the steps <b>d = L − s</b>. Then the octave is <b>n × s + a × d = EDO</b>. That one equation decides which gaps are possible at all in a fixed EDO. When the scale flips, L becomes the smaller step — the ratio L/s falls below 1 — but the positions do not move.</p>
+    <p class="amp-intro">The sign <b>≡</b> means “leaves the same remainder when divided by”. So <b>a × d ≡ EDO (mod n)</b> means: a × d and the EDO leave the same remainder when divided by n. Only the d values that satisfy that can ever work in that EDO — and in 12-EDO major there is exactly one, d = 1, which is why the old knob could not move: holding the EDO fixed leaves the amplitude nowhere to go. So this knob does <b>not</b> hold the EDO fixed. It walks the <b>ratio L/s</b> through reduced pairs — whole-number pairs with no common factor, like (3,2) or (10,1) — and the EDO follows, <b>EDO = a·L + b·s</b>. Turn it down and the ratio falls through 1 (L = s, equal steps, amplitude zero) and on into flipped pairs with ratio below 1, where s is bigger than L. Reduced pairs are enough: (10,1) in 52-EDO sounds identical to (100,10) in 520-EDO — the same degree cents — the 520 version is only finer resolution, not a different sound.</p>
+    <div id="ampFacts" class="amp-facts"></div>
+    <div class="field-row"><div class="field"><label>&nbsp;</label><button class="action" id="ampLoadCurrent" type="button" style="margin-top:0">Load current scale for playing &amp; analysis</button></div></div>
+    <div class="field-note">Loads the scale shown above (the active slot, as it stands before any knob change) into the keyboard, wheel, degree table, interval matrix and chord tables — so what you play and analyse is the scale this section is describing.</div>
+    <div id="ampTableWrap" class="matrix-wrap"></div>
+    <div id="ampKnob" hidden>
+      <div class="amp-knob-row">
+        <button class="mini-btn amp-step" id="ampPrev" type="button">‹ smaller ratio</button>
+        <div class="amp-slider">
+          <div class="range-label"><span id="ampMinLabel"></span><output id="ampRatioOut"></output><span id="ampMaxLabel"></span></div>
+          <input id="ampSlider" type="range" min="0" max="0" step="1" value="0" aria-label="Amplitude ratio L over s">
+        </div>
+        <button class="mini-btn amp-step" id="ampNext" type="button">bigger ratio ›</button>
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="ampRatioInput">Ratio L/s (snaps to the nearest pair)</label><input id="ampRatioInput" type="number" step="any" min="0.01" max="100" inputmode="decimal"></div>
+        <div class="field"><label>&nbsp;</label><button class="action" id="ampApply" type="button" style="margin-top:0">Apply ratio to active slot</button></div>
+      </div>
+      <div class="field"><label>Jump to a ratio</label><div class="preset-list" id="ampJumps">
+        <button class="chip amp-jump" type="button" data-ratio="0.5">1/2</button>
+        <button class="chip amp-jump" type="button" data-ratio="1">1</button>
+        <button class="chip amp-jump" type="button" data-ratio="1.5">3/2</button>
+        <button class="chip amp-jump" type="button" data-ratio="2">2</button>
+        <button class="chip amp-jump" type="button" data-ratio="2.5">5/2</button>
+        <button class="chip amp-jump" type="button" data-ratio="3">3</button>
+        <button class="chip amp-jump" type="button" data-ratio="10">10</button>
+      </div><div class="field-note">Jumping moves the knob only — Apply still loads it, so a drag can never change the scale by accident.</div></div>
+      <div id="ampReadout" class="amp-readout"></div>
+    </div>
+    <div id="ampMsg" class="error"></div>
+  </section>
+
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var state = { edo: 29, pattern: [3,3,4,3,3,3,4,3,3], mode: 0, name: 'Most-even 9', bellMode: 'pitch', baseHz: 261.625565, anchorMidi: 60 };
+  // ---- v2: A/B slots. state is always the ACTIVE slot; render() syncs it
+  // back into slots[activeSlot], so every existing scale change (Apply,
+  // chips, modes, even/MOS, neighbours) lands in the active slot.
+  var slots = {
+    A: { edo: 29, pattern: [3,3,4,3,3,3,4,3,3], mode: 0, name: 'Most-even 9' },
+    B: { edo: 12, pattern: [2,2,1,2,2,2,1], mode: 0, name: '12-EDO major' }
+  };
+  var activeSlot = 'A';
+  var overlayOn = false;
+  var BUILTIN_PAIRS = [
+    { name: '12-EDO major vs 51-EDO stretched major', A: { edo: 12, pattern: [2,2,1,2,2,2,1], mode: 0, name: '12-EDO major' }, B: { edo: 51, pattern: [9,9,3,9,9,9,3], mode: 0, name: 'Stretched major · 51-EDO' } },
+    { name: '12-EDO major vs 29-EDO stretched major', A: { edo: 12, pattern: [2,2,1,2,2,2,1], mode: 0, name: '12-EDO major' }, B: { edo: 29, pattern: [5,5,2,5,5,5,2], mode: 0, name: 'Stretched major · 29-EDO' } }
+  ];
+  var PAIR_KEY = 'scaleExplorerV2Pairs';
+  var noteNames12 = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+  var keyboardRows = [
+    { label: 'Number row', keys: ['1','2','3','4','5','6','7','8','9','0','-','='], octave: 3 },
+    { label: 'Q row', keys: ['q','w','e','r','t','y','u','i','o','p','[',']'], octave: 2 },
+    { label: 'A row', keys: ['a','s','d','f','g','h','j','k','l',';','\''], octave: 1 },
+    { label: 'Z row', keys: ['z','x','c','v','b','n','m',',','.','/'], octave: 0 }
+  ];
+  var shortcutMap = {};
+  keyboardRows.forEach(function(row){ row.keys.forEach(function(key,index){ shortcutMap[key]={ row:row, index:index }; }); });
+  var audio = null, master = null, compressor = null, delay = null, feedback = null, busHp = null, busLp = null, delayWet = null;
+// ---- Ported verbatim from explorer-v6.html: the complete 32-voice
+// collection (original 20 + Voice Lab 12) and its buildVoice, including
+// the rich / rich-decay / rich-fm branch (tracking low-pass, sub,
+// tanh saturation, Bass octave), breath noise, vibrato, tremolo, FM,
+// formant, filter, additive and decayAdditive handling. The old
+// two-detuned-saws voice is dropped on purpose: Saw lead and String
+// pad already are those old sounds. No reverb/chorus/recorder/MIDI.
+var VOICINGS = {
+  sine:      { name: "Pure sine", kind: "single", waveform: "sine" },
+  flute:     { name: "Flute", kind: "additive", harmonics: [1, 0.15, 0.05], breath: 0.06 },
+  panflute:  { name: "Pan flute", kind: "additive", harmonics: [1, 0.1], breath: 0.12 },
+  glass:     { name: "Glass harmonica", kind: "additive", harmonics: [1, 0.3, 0.12], attackMin: 0.25 },
+  theremin:  { name: "Theremin", kind: "single", waveform: "sine", vibrato: { rate: 5.5, cents: 12 } },
+  organ:     { name: "Organ", kind: "additive", harmonics: [1, 0.8, 0.6, 0.5, 0.3, 0.2] },
+  clarinet:  { name: "Clarinet", kind: "additive", harmonics: [1, 0, 0.5, 0, 0.25, 0, 0.12] },
+  oboe:      { name: "Oboe / reed", kind: "filter", waveform: "sawtooth", filter: { type: "bandpass", freq: 900, Q: 1.5 }, direct: 0.3 },
+  voice:     { name: "Voice / choir vowel", kind: "formant", waveform: "sawtooth", formants: [{ freq: 730, Q: 4, gain: 1 }, { freq: 1090, Q: 4, gain: 0.7 }], direct: 0.15 },
+  brass:     { name: "Brass", kind: "filter", waveform: "sawtooth", detune: [-4, 4], filter: { type: "lowpass", freq: 1800, Q: 1 } },
+  strings:   { name: "String pad", kind: "filter", waveform: "sawtooth", detune: [-7, 7], filter: { type: "lowpass", freq: 2500, Q: 0.7 }, attackMin: 0.4 },
+  square:    { name: "Square lead", kind: "single", waveform: "square" },
+  sawlead:   { name: "Saw lead", kind: "single", waveform: "sawtooth", detune: [-3, 3] },
+  bass:      { name: "Bass", kind: "additive", harmonics: [1, 0.3] },
+  pluck:     { name: "Pluck", kind: "decayAdditive", harmonics: [1, 0.5, 0.25], decays: [0.8, 0.4, 0.2] },
+  harp:      { name: "Harp", kind: "decayAdditive", harmonics: [1, 0.6, 0.3, 0.15], decays: [1.2, 0.8, 0.5, 0.3] },
+  guitar:    { name: "Guitar", kind: "decayAdditive", harmonics: [1, 0.7, 0.4, 0.2], decays: [0.9, 0.6, 0.4, 0.25], filter: { type: "lowpass", freq: 3000, Q: 0.7 } },
+  marimba:   { name: "Marimba", kind: "decayAdditive", harmonics: [1, 0, 0, 0.25], decays: [0.5, 0, 0, 0.25] },
+  vibraphone:{ name: "Vibraphone", kind: "decayAdditive", harmonics: [1, 0, 0, 0.15], decays: [1.5, 0, 0, 0.8], tremolo: { rate: 4, depth: 0.2 } },
+  bell:      { name: "Bell (FM)", kind: "fm", fm: { ratio: 3.5, index: 5 }, decays: [2.0] },
+  // --- v6: Voice Lab rich voicings (21-32). kind "rich" / "rich-decay" /
+  // "rich-fm" is handled by a dedicated branch in buildVoice below.
+  // Every one shares: tapered partials, a per-note TRACKING low-pass
+  // (cutoff = cutMult x this note's freq, floor 80 Hz, cap lpCap),
+  // a quiet sub sine (spec.sub, scaled by Body), gentle tanh
+  // saturation (spec.sat, scaled by Warmth), and the global Bass
+  // octave layer when that checkbox is on. That is what takes the
+  // grain out of stacked saws: no fixed filter, no two full-strength
+  // detuned saws, no hard clipping on chords.
+  "round-lead":    { name: "Round Lead", kind: "rich", oscs: [{type:"triangle",mult:1,gain:1},{type:"sine",mult:2,gain:0.35}], cutMult: 4, sub: 0.25, sat: 0.3, attackMin: 0.03 },
+  "warm-flute":    { name: "Warm Flute", kind: "rich", oscs: [{type:"sine",mult:1,gain:1},{type:"triangle",mult:2,gain:0.15},{type:"sine",mult:3,gain:0.05}], cutMult: 3.5, sub: 0.10, sat: 0.15, breath: 0.04, attackMin: 0.08 },
+  "mellow-brass":  { name: "Mellow Brass", kind: "rich", oscs: [{type:"sawtooth",mult:1,detune:-3,gain:0.55},{type:"sawtooth",mult:1,detune:3,gain:0.55}], cutMult: 3.5, sub: 0.30, sat: 0.5, attackMin: 0.06, filterEnv: { fromMult: 2, toMult: 5, time: 0.14 } },
+  "velvet-strings":{ name: "Velvet Strings", kind: "rich", oscs: [{type:"triangle",mult:1,detune:-4,gain:0.5},{type:"triangle",mult:1,detune:4,gain:0.5},{type:"sine",mult:2,gain:0.2}], cutMult: 3, sub: 0.20, sat: 0.25, attackMin: 0.35 },
+  "warm-organ":    { name: "Warm Organ", kind: "rich", oscs: [{type:"sine",mult:1,gain:1},{type:"sine",mult:2,gain:0.5},{type:"sine",mult:3,gain:0.25},{type:"sine",mult:4,gain:0.12}], cutMult: 5, sub: 0.15, sat: 0.15, attackMin: 0.02 },
+  "soft-ep":       { name: "Soft EP", kind: "rich-fm", fm: { ratio: 1, index: 1.2 }, decay: 1.8, cutMult: 4, sub: 0.15, sat: 0.3, attackMin: 0.005 },
+  "nylon-pluck":   { name: "Nylon Pluck", kind: "rich-decay", oscs: [{type:"triangle",mult:1,gain:1},{type:"sine",mult:2,gain:0.3}], cutMult: 3.5, sub: 0.10, sat: 0.25, decay: 1.0, attackMin: 0.005 },
+  "deep-pad":      { name: "Deep Pad", kind: "rich", oscs: [{type:"sine",mult:1,gain:1},{type:"triangle",mult:1,detune:5,gain:0.4},{type:"sine",mult:2,gain:0.15}], cutMult: 2.5, sub: 0.35, sat: 0.3, attackMin: 0.4, vibrato: { rate: 4.5, cents: 6, delay: 0.5 } },
+  "round-clarinet":{ name: "Round Clarinet", kind: "rich", oscs: [{type:"sine",mult:1,gain:1},{type:"sine",mult:3,gain:0.35},{type:"sine",mult:5,gain:0.12}], cutMult: 3.5, sub: 0.15, sat: 0.2, attackMin: 0.04 },
+  "amp-friendly":  { name: "Amp-Friendly", kind: "rich", oscs: [{type:"triangle",mult:1,gain:1},{type:"sine",mult:2,gain:0.4}], cutMult: 3, sub: 0.30, sat: 0.6, attackMin: 0.04, lpCap: 4000 },
+  "warm-harp-bell":{ name: "Warm Harp Bell", kind: "rich-decay", oscs: [{type:"sine",mult:1,detune:-5,gain:0.4},{type:"sine",mult:1,detune:5,gain:0.4},{type:"sine",mult:2,gain:0.2}], cutMult: 4, sub: 0.10, sat: 0.2, decay: 2.2, attackMin: 0.005 },
+  "warm-choir":    { name: "Warm Choir", kind: "rich", oscs: [{type:"sine",mult:1,gain:1},{type:"sine",mult:2,gain:0.25},{type:"sine",mult:3,gain:0.12}], cutMult: 3, sub: 0.20, sat: 0.25, breath: 0.02, attackMin: 0.15, vibrato: { rate: 5, cents: 8, delay: 0.4 } }
+};
+function voicingSpec(id) {
+  return VOICINGS[id] || { name: "Pure sine", kind: "single", waveform: "sine" };
+}
+function voicingIds() { return Object.keys(VOICINGS); }
+
+function buildVoice(ctx, freq, spec, adsr, dest, startTime, fx) {
+  var t0 = (startTime !== undefined) ? startTime : ctx.currentTime;
+  var gain = ctx.createGain();
+  var peak = 0.8;
+  var attack = Math.max(adsr.attack, 0.001);
+  if (spec.attackMin) attack = Math.max(attack, spec.attackMin);
+  var oscs = [];
+  function addOsc(type, f, detuneCents) {
+    var o = ctx.createOscillator();
+    o.type = type; o.frequency.value = f;
+    if (detuneCents) o.detune.value = detuneCents;
+    oscs.push(o); return o;
+  }
+  function noiseBuffer() {
+    if (ctx.__noiseBuf) return ctx.__noiseBuf;
+    var len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    ctx.__noiseBuf = buf; return buf;
+  }
+  var sourceOut = null; // node feeding gain, or null if per-partial gains feed gain
+  // --- v6 rich branch (Voice Lab voicings 21-32) ---
+  var lab = (fx && fx.lab) ? fx.lab : {};
+  var labBright = lab.brightness ? lab.brightness : 1;
+  var labBody = (lab.body === undefined || lab.body === null) ? 1 : lab.body / 100;
+  var labWarmth = (lab.warmth === undefined || lab.warmth === null) ? 1 : lab.warmth / 100;
+  if (spec.kind === "rich" || spec.kind === "rich-decay" || spec.kind === "rich-fm") {
+    var richSrc = ctx.createGain(); richSrc.gain.value = 1;
+    var richNorm = 1;
+    if (spec.oscs) { var s = 0; spec.oscs.forEach(function (o) { s += o.gain || 0; }); richNorm = s > 0 ? s : 1; }
+    if (spec.kind === "rich-fm") {
+      var rfm = spec.fm || { ratio: 1, index: 1 };
+      var rmodFreq = freq * rfm.ratio;
+      var rmod = addOsc("sine", rmodFreq, 0);
+      var rmodGain = ctx.createGain();
+      var rdecayT = spec.decay || 1.8;
+      rmodGain.gain.setValueAtTime(rfm.index * rmodFreq, t0);
+      rmodGain.gain.exponentialRampToValueAtTime(Math.max(0.1 * rfm.index * rmodFreq, 1), t0 + rdecayT);
+      rmod.connect(rmodGain);
+      var rcar = addOsc("sine", freq, 0);
+      rmodGain.connect(rcar.frequency);
+      rcar.connect(richSrc);
+    } else {
+      (spec.oscs || []).forEach(function (o) {
+        var po = addOsc(o.type || "sine", freq * (o.mult || 1), o.detune || 0);
+        var pg = ctx.createGain(); pg.gain.value = (o.gain || 0) / richNorm;
+        po.connect(pg);
+        if (spec.kind === "rich-decay") {
+          var rd = spec.decay || 1.0;
+          pg.gain.setValueAtTime(0, t0);
+          pg.gain.linearRampToValueAtTime((o.gain || 0) / richNorm, t0 + Math.max(attack, 0.005));
+          pg.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack, 0.005) + rd);
+        }
+        pg.connect(richSrc);
+      });
+    }
+    // Quiet sub sine, one octave down, scaled by Body. Bypasses the filter.
+    if (spec.sub) {
+      var subO = addOsc("sine", freq / 2, 0);
+      var subG = ctx.createGain(); subG.gain.value = spec.sub * labBody;
+      subO.connect(subG); subG.connect(richSrc);
+    }
+    // Bass octave layer (Voice Lab): two detuned sines at freq/2,
+    // straight to the envelope gain, bypassing the tracking filter,
+    // deliberately NOT normalised, so it adds up as notes stack.
+    if (lab.bassOctaveOn) {
+      var boLev = (lab.bassOctaveLevel === undefined || lab.bassOctaveLevel === null) ? 50 : lab.bassOctaveLevel;
+      var bo1 = addOsc("sine", freq / 2, 0);
+      var boG1 = ctx.createGain(); boG1.gain.value = 0.30 * (boLev / 100);
+      bo1.connect(boG1); boG1.connect(gain);
+      var bo2 = addOsc("sine", freq / 2, 6);
+      var boG2 = ctx.createGain(); boG2.gain.value = 0.15 * (boLev / 100);
+      bo2.connect(boG2); boG2.connect(gain);
+    }
+    // Per-note TRACKING low-pass: cutoff follows this note, floor 80 Hz
+    // (the old 300 Hz floor let octave-2 harmonics through), cap lpCap.
+    var cut = Math.max(80, Math.min(spec.lpCap || 8000, freq * (spec.cutMult || 4) * labBright));
+    var rflt = ctx.createBiquadFilter(); rflt.type = "lowpass"; rflt.Q.value = 0.7;
+    if (spec.filterEnv) {
+      rflt.frequency.setValueAtTime(Math.max(80, freq * spec.filterEnv.fromMult * labBright), t0);
+      rflt.frequency.exponentialRampToValueAtTime(Math.max(80, Math.min(spec.lpCap || 8000, freq * spec.filterEnv.toMult * labBright)), t0 + (spec.filterEnv.time || 0.14));
+    } else {
+      rflt.frequency.value = cut;
+    }
+    richSrc.connect(rflt);
+    var richTail = rflt;
+    if (spec.sat) {
+      var satNode = ctx.createWaveShaper();
+      satNode.curve = makeSoftSatCurve(Math.max(0, Math.min(1, spec.sat * labWarmth)));
+      rflt.connect(satNode); richTail = satNode;
+    }
+    richTail.connect(gain);
+    sourceOut = gain;
+  } else if (spec.kind === "additive" || spec.kind === "decayAdditive") {
+    var sum = 0, i;
+    for (i = 0; i < spec.harmonics.length; i++) sum += spec.harmonics[i];
+    if (sum <= 0) sum = 1;
+    for (i = 0; i < spec.harmonics.length; i++) {
+      var hg = spec.harmonics[i];
+      if (!hg) continue;
+      var po = addOsc("sine", freq * (i + 1), 0);
+      var pg = ctx.createGain(); pg.gain.value = hg / sum;
+      po.connect(pg);
+      if (spec.kind === "decayAdditive") {
+        // Per-partial decay: each partial has its own envelope gain.
+        var d = (spec.decays && spec.decays[i]) ? spec.decays[i] : 0.8;
+        pg.gain.setValueAtTime(0, t0);
+        pg.gain.linearRampToValueAtTime(hg / sum, t0 + Math.max(attack, 0.005));
+        pg.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack, 0.005) + d);
+        pg.connect(gain);
+      } else {
+        pg.connect(gain);
+      }
+    }
+    sourceOut = gain;
+  } else if (spec.kind === "fm") {
+    var fm = spec.fm || { ratio: 1, index: 1 };
+    var modFreq = freq * fm.ratio;
+    var mod = addOsc("sine", modFreq, 0);
+    var modGain = ctx.createGain();
+    var decayT = (spec.decays && spec.decays[0]) ? spec.decays[0] : 1.0;
+    modGain.gain.setValueAtTime(fm.index * modFreq, t0);
+    modGain.gain.exponentialRampToValueAtTime(Math.max(0.1 * fm.index * modFreq, 1), t0 + decayT);
+    mod.connect(modGain);
+    var car = addOsc("sine", freq, 0);
+    modGain.connect(car.frequency);
+    car.connect(gain);
+    sourceOut = gain;
+  } else {
+    // single, filter, formant: one or two detuned source oscillators.
+    var dets = spec.detune || [0];
+    var srcGain = ctx.createGain(); srcGain.gain.value = 1;
+    dets.forEach(function (dc) {
+      var o = addOsc(spec.waveform || "sine", freq, dc);
+      o.connect(srcGain);
+    });
+    if (spec.kind === "formant" && spec.formants) {
+      spec.formants.forEach(function (fmnt) {
+        var bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fmnt.freq; bp.Q.value = fmnt.Q;
+        var fg = ctx.createGain(); fg.gain.value = fmnt.gain;
+        srcGain.connect(bp); bp.connect(fg); fg.connect(gain);
+      });
+      if (spec.direct) { var dg = ctx.createGain(); dg.gain.value = spec.direct; srcGain.connect(dg); dg.connect(gain); }
+    } else if (spec.filter) {
+      var flt = ctx.createBiquadFilter(); flt.type = spec.filter.type; flt.frequency.value = spec.filter.freq; flt.Q.value = spec.filter.Q;
+      srcGain.connect(flt); flt.connect(gain);
+      if (spec.direct) { var dg2 = ctx.createGain(); dg2.gain.value = spec.direct; srcGain.connect(dg2); dg2.connect(gain); }
+    } else {
+      srcGain.connect(gain);
+    }
+    sourceOut = gain;
+  }
+  // Breath noise (flute, pan flute): noise through a bandpass near 2x freq.
+  if (spec.breath) {
+    var ns = ctx.createBufferSource(); ns.buffer = noiseBuffer(); ns.loop = true;
+    var nbp = ctx.createBiquadFilter(); nbp.type = "bandpass"; nbp.frequency.value = Math.min(freq * 2, 8000); nbp.Q.value = 1;
+    var ng = ctx.createGain(); ng.gain.value = spec.breath;
+    ns.connect(nbp); nbp.connect(ng); ng.connect(gain);
+    ns.start(t0);
+    // Noise sources are not oscillators; stop them via a marker object.
+    oscs.push({ __noise: ns });
+  }
+  // Vibrato (theremin): LFO on every source oscillator frequency.
+  if (spec.vibrato) {
+    var srcOscs = oscs.slice();
+    var lfo = addOsc("sine", spec.vibrato.rate, 0);
+    var lg = ctx.createGain(); lg.gain.value = freq * (Math.pow(2, spec.vibrato.cents / 1200) - 1);
+    lfo.connect(lg);
+    srcOscs.forEach(function (o) { if (o.frequency) lg.connect(o.frequency); });
+  }
+  // Per-voice effects (fx param, from readFxSettings live or settings.fx in WAV).
+  // Superposition and harmonics feed the envelope gain, so they follow
+  // ADSR for sustained voices; for decay voices they decay with the voice.
+  if (fx && !fx.bypass) {
+    if (fx.superposition && fx.superposition.on) {
+      var sup = addOsc(fx.superposition.waveform || "sine", freq, fx.superposition.detune || 0);
+      var supG = ctx.createGain(); supG.gain.value = (fx.superposition.mix || 0) / 100;
+      if (spec.kind === "decayAdditive" || spec.kind === "fm" || spec.kind === "rich-decay" || spec.kind === "rich-fm") {
+        supG.gain.setValueAtTime((fx.superposition.mix || 0) / 100, t0);
+        supG.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack, 0.005) + 0.8);
+      }
+      sup.connect(supG); supG.connect(gain);
+    }
+    if (fx.harmonics && fx.harmonics.on) {
+      var hAmt = (fx.harmonics.amount || 0) / 100;
+      [[2, 0.3, 0.4], [3, 0.15, 0.25]].forEach(function (hp) {
+        var ho = addOsc("sine", freq * hp[0], 0);
+        var hg2 = ctx.createGain(); hg2.gain.value = hAmt * hp[1];
+        if (spec.kind === "decayAdditive" || spec.kind === "fm" || spec.kind === "rich-decay" || spec.kind === "rich-fm") {
+          hg2.gain.setValueAtTime(hAmt * hp[1], t0);
+          hg2.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack, 0.005) + hp[2]);
+        }
+        ho.connect(hg2); hg2.connect(gain);
+      });
+    }
+    if (fx.vibrato && fx.vibrato.on) {
+      var vsrc = oscs.slice();
+      var vlfo = addOsc("sine", fx.vibrato.rate || 5, 0);
+      var vlg = ctx.createGain(); vlg.gain.value = freq * (Math.pow(2, (fx.vibrato.depth || 0) / 1200) - 1);
+      vlfo.connect(vlg);
+      vsrc.forEach(function (o) { if (o.frequency) vlg.connect(o.frequency); });
+    }
+  }
+  // Tremolo (vibraphone): LFO on a tremolo gain after the envelope gain.
+  var outGain = gain;
+  if (spec.tremolo) {
+    var tg = ctx.createGain(); tg.gain.value = 1 - spec.tremolo.depth;
+    var tlfo = addOsc("sine", spec.tremolo.rate, 0);
+    var tlg = ctx.createGain(); tlg.gain.value = spec.tremolo.depth;
+    tlfo.connect(tlg); tlg.connect(tg.gain);
+    gain.connect(tg); outGain = tg;
+  } else {
+    outGain = gain;
+  }
+  if (fx && !fx.bypass && fx.tremolo && fx.tremolo.on) {
+    var gtg = ctx.createGain(); gtg.gain.value = 1 - (fx.tremolo.depth || 0) / 100;
+    var gtlfo = addOsc("sine", fx.tremolo.rate || 4, 0);
+    var gtlg = ctx.createGain(); gtlg.gain.value = (fx.tremolo.depth || 0) / 100;
+    gtlfo.connect(gtlg); gtlg.connect(gtg.gain);
+    outGain.connect(gtg); outGain = gtg;
+  }
+  outGain.connect(dest);
+  // Envelope on the main gain.
+  if (spec.kind === "decayAdditive" || spec.kind === "fm" || spec.kind === "rich-decay" || spec.kind === "rich-fm") {
+    // Decay voices: envelope is per-partial / FM-index, main gain is a
+    // flat gate (peak) so stopNote can still damp it. FM carrier decays
+    // via the modulator index decay plus this main decay.
+    var dt = (spec.decays && spec.decays[0]) ? spec.decays[0] : (spec.decay || 1.0);
+    if (spec.kind === "fm" || spec.kind === "rich-fm") {
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(peak, t0 + Math.max(attack, 0.005));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack, 0.005) + dt);
+    } else {
+      gain.gain.setValueAtTime(peak, t0);
+    }
+  } else {
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak, t0 + Math.max(attack, 0.001));
+    gain.gain.linearRampToValueAtTime(peak * adsr.sustain, t0 + Math.max(attack, 0.001) + Math.max(adsr.decay, 0.001));
+  }
+  oscs.forEach(function (o) { if (o.frequency) o.start(t0); });
+  return { gain: gain, oscs: oscs, stopTime: t0 };
+}
+
+
+// Section 4b: Effects. Pure functions first, then the shared bus.
+// Distortion curve: tanh shaping, drive 0 gives near-identity.
+// Reverb impulse: decaying noise, generated in code, no external file.
+function makeDistortionCurve(drive) {
+  var k = drive / 10 + 0.1, n = 1024, curve = new Float32Array(n);
+  for (var i = 0; i < n; i++) {
+    var x = (i * 2 / (n - 1)) - 1;
+    curve[i] = Math.tanh(k * x) / Math.tanh(k);
+  }
+  return curve;
+}
+function makeSoftSatCurve(amount) {
+  // amount 0..1 -> tanh drive. 0 = near-identity, 1 = clearly warm, never hard clip.
+  var k = 1 + amount * 12, n = 1024, curve = new Float32Array(n);
+  for (var i = 0; i < n; i++) { var x = (i * 2 / (n - 1)) - 1; curve[i] = Math.tanh(k * x) / Math.tanh(k); }
+  return curve;
+}
+  var voices = new Map(), droneVoice = null, playTimers = [], heldKeys = {};
+
+  function parsePattern(raw) {
+    return raw.trim().split(/[\s,;–—\-]+/).filter(Boolean).map(Number);
+  }
+  function validPattern(p, edo) {
+    if (p.length < 3 || p.length > 16 || p.some(function(n){ return !Number.isInteger(n) || n < 1; })) return 'Use 3–16 positive whole-number steps.';
+    var sum = p.reduce(function(a,b){ return a+b; },0);
+    if (sum !== edo) return 'Pattern totals ' + sum + '; it must total ' + edo + '.';
+    return '';
+  }
+  function evenPattern(edo, count) {
+    var out = [];
+    for (var i=0; i<count; i++) out.push(Math.floor((i+1)*edo/count) - Math.floor(i*edo/count));
+    return out;
+  }
+  function mosPattern(edo, gen, count) {
+    var pts = [];
+    for (var i=0; i<count; i++) pts.push((i*gen)%edo);
+    pts.sort(function(a,b){ return a-b; });
+    var out=[];
+    for (var j=0; j<pts.length; j++) out.push((pts[(j+1)%pts.length]-pts[j]+edo)%edo);
+    return out;
+  }
+  function rotated(arr, n) { return arr.slice(n).concat(arr.slice(0,n)); }
+  // ---- v2 pure comparison functions (no DOM, no state) ----
+  var JUST_RATIOS = [[1,1],[9,8],[5,4],[4,3],[3,2],[5,3],[15,8],[2,1]];
+  function justCents(r) { return 1200 * Math.log(r[0] / r[1]) / Math.LN2; }
+  function scaleCents(edo, pattern, mode) {
+    var pat = rotated(pattern, mode || 0), pos = positions(pat), out = [];
+    for (var i = 0; i < pos.length; i++) out.push(pos[i] * 1200 / edo);
+    return out;
+  }
+  function compareDeltas(aCents, bCents) {
+    var n = Math.min(aCents.length, bCents.length), out = [];
+    for (var i = 0; i < n; i++) out.push(bCents[i] - aCents[i]);
+    return out;
+  }
+  function intervalMatrix(edo, pattern, mode) {
+    var c = scaleCents(edo, pattern, mode), n = c.length, m = [];
+    for (var i = 0; i < n; i++) { var row = []; for (var j = 0; j < n; j++) row.push(((c[j] - c[i]) % 1200 + 1200) % 1200); m.push(row); }
+    return m;
+  }
+  function nearestJust(centsVal) {
+    var best = null;
+    JUST_RATIOS.forEach(function (r) {
+      var jc = justCents(r), err = centsVal - jc;
+      if (!best || Math.abs(err) < Math.abs(best.error)) best = { ratio: r[0] + "/" + r[1], cents: jc, error: err };
+    });
+    return best;
+  }
+  function fifthGenerator(edo) { return Math.max(1, Math.min(edo - 1, Math.round(edo * Math.log(3 / 2) / Math.LN2))); }
+  function chordForDegree(edo, pattern, mode, deg) {
+    var n = pattern.length, c = scaleCents(edo, pattern, mode);
+    function at(d) { var oct = Math.floor(d / n), idx = ((d % n) + n) % n; return c[idx] + oct * 1200; }
+    var root = at(deg), third = at(deg + 2) - root, fifth = at(deg + 4) - root, seventh = at(deg + 6) - root;
+    function thirdName(t) { if (t < 250) return "dim 3rd"; if (t < 350) return "minor 3rd"; if (t < 450) return "major 3rd"; return "aug 3rd"; }
+    function fifthName(f) { if (f < 650) return "dim 5th"; if (f < 750) return "perfect 5th"; return "aug 5th"; }
+    function seventhName(s) { if (s < 950) return "dim 7th"; if (s < 1050) return "minor 7th"; if (s < 1150) return "major 7th"; return "aug 7th"; }
+    var triad = "other";
+    if (third >= 350 && third < 450 && fifth >= 650 && fifth < 750) triad = "major";
+    else if (third >= 250 && third < 350 && fifth >= 650 && fifth < 750) triad = "minor";
+    else if (third >= 250 && third < 350 && fifth < 650) triad = "diminished";
+    else if (third >= 350 && third < 450 && fifth >= 750) triad = "augmented";
+    var seventhLabel = triad + " + " + seventhName(seventh);
+    if (triad === "major" && seventh >= 950 && seventh < 1050) seventhLabel = "dominant 7";
+    else if (triad === "major" && seventh >= 1050 && seventh < 1150) seventhLabel = "major 7";
+    else if (triad === "minor" && seventh >= 950 && seventh < 1050) seventhLabel = "minor 7";
+    else if (triad === "minor" && seventh >= 1050 && seventh < 1150) seventhLabel = "minor-major 7";
+    else if (triad === "diminished" && seventh >= 950 && seventh < 1050) seventhLabel = "half-diminished";
+    else if (triad === "diminished" && seventh < 950) seventhLabel = "diminished 7";
+    else if (triad === "augmented" && seventh >= 1050 && seventh < 1150) seventhLabel = "augmented 7";
+    return { third: third, fifth: fifth, seventh: seventh, thirdName: thirdName(third), fifthName: fifthName(fifth), seventhName: seventhName(seventh), triad: triad, seventhLabel: seventhLabel };
+  }
+  function frequencyFor(edo, step, octaveOffset) { return state.baseHz * Math.pow(2, (octaveOffset || 0) + step / edo); }
+  function positions(pattern) {
+    var p=[0], sum=0;
+    for (var i=0;i<pattern.length-1;i++){ sum += pattern[i]; p.push(sum); }
+    return p;
+  }
+  function cents(step) { return 1200 * step / state.edo; }
+  function fmt(n, digits) { return Number(n).toFixed(digits == null ? 2 : digits); }
+  function mod(n,m) { return ((n % m) + m) % m; }
+  function midiName(midi) { return noteNames12[mod(midi,12)] + (Math.floor(midi/12)-1); }
+  function parsePitch(raw) {
+    var match=String(raw).trim().match(/^([A-Ga-g])([#♯b♭]?)(-?\d+)$/);
+    if(!match) return null;
+    var pcs={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, pc=pcs[match[1].toUpperCase()];
+    if(match[2]==='#'||match[2]==='♯')pc++; if(match[2]==='b'||match[2]==='♭')pc--;
+    var midi=(Number(match[3])+1)*12+pc;
+    if(midi < 0 || midi > 127) return null;
+    return { midi:midi, hz:440*Math.pow(2,(midi-69)/12) };
+  }
+  function bellDisplay(octaveOffset) {
+    if(state.bellMode==='pitch') return midiName(state.anchorMidi+12*octaveOffset);
+    return fmt(state.baseHz*Math.pow(2,octaveOffset),2)+' Hz';
+  }
+  function noteLabel(step, index, octaveOffset) {
+    var octave=octaveOffset||0;
+    if (state.edo === 12) return noteNames12[mod(state.anchorMidi+step,12)] + (octave ? String(Math.floor((state.anchorMidi+step)/12)-1+octave) : '');
+    return index === 0 ? noteNames12[mod(state.anchorMidi,12)] : String(index + 1);
+  }
+  function updateBellHint() {
+    if(state.bellMode==='pitch') $('#bellHint').textContent=midiName(state.anchorMidi)+' = '+fmt(state.baseHz,2)+' Hz · A4 is calibrated to 440 Hz';
+    else {
+      var nearest=Math.round(69+12*Math.log(state.baseHz/440)/Math.LN2), nearHz=440*Math.pow(2,(nearest-69)/12), delta=1200*Math.log(state.baseHz/nearHz)/Math.LN2;
+      $('#bellHint').textContent=fmt(state.baseHz,2)+' Hz · nearest '+midiName(nearest)+' '+(delta>=0?'+':'')+fmt(delta,1)+'¢';
+    }
+  }
+  function setBellMode(mode) {
+    state.bellMode=mode;
+    $$('.bell-method').forEach(function(b){b.classList.toggle('active',b.dataset.bellMethod===mode);});
+    $('#bellNote').disabled=mode!=='pitch'; $('#baseFreq').disabled=mode!=='frequency';
+    if(mode==='pitch') {
+      var parsed=parsePitch($('#bellNote').value);
+      if(parsed){state.anchorMidi=parsed.midi;state.baseHz=parsed.hz;$('#baseFreq').value=fmt(parsed.hz,2);}
+    } else {
+      var hz=Number($('#baseFreq').value);
+      if(isFinite(hz)&&hz>=20&&hz<=1125){state.baseHz=hz;state.anchorMidi=Math.round(69+12*Math.log(hz/440)/Math.LN2);}
+    }
+    updateBellHint(); stopEverything(); render();
+  }
+  function applyState(pattern, name) {
+    var err = validPattern(pattern, state.edo);
+    if (err) { $('#error').textContent=err; return false; }
+    stopEverything();
+    state.pattern=pattern.slice(); state.mode=0; state.name=name || 'Custom scale';
+    $('#pattern').value=pattern.join('-');
+    $('#sumHint').textContent='sum '+state.edo+' / '+state.edo;
+    $('#error').textContent='';
+    render();
+    return true;
+  }
+  function setMethod(method) {
+    $$('.method').forEach(function(b){ b.classList.toggle('active', b.dataset.method===method); });
+    $('#customFields').hidden=method!=='custom';
+    $('#evenFields').hidden=method!=='even';
+    $('#mosFields').hidden=method!=='mos';
+  }
+  function syncActiveSlot() {
+    slots[activeSlot] = { edo: state.edo, pattern: state.pattern.slice(), mode: state.mode, name: state.name };
+  }
+  function slotInfo(slot) {
+    var s = slots[slot];
+    return slot + ': ' + s.name + ' · ' + s.edo + '-EDO · ' + s.pattern.join('-');
+  }
+  function loadSlot(slot) {
+    stopEverything();
+    activeSlot = slot;
+    var s = slots[slot];
+    state.edo = s.edo; state.pattern = s.pattern.slice(); state.mode = s.mode; state.name = s.name;
+    var edoEl = $('#edo'); if (edoEl) edoEl.value = state.edo;
+    var patEl = $('#pattern'); if (patEl) patEl.value = state.pattern.join('-');
+    var sumEl = $('#sumHint'); if (sumEl) sumEl.textContent = 'sum ' + state.edo + ' / ' + state.edo;
+    $$('.chip').forEach(function (x) { x.classList.remove('active'); });
+    $$('.slot-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.slot === slot); });
+    $('#error').textContent = '';
+    render();
+  }
+  function swapSlots() { loadSlot(activeSlot === 'A' ? 'B' : 'A'); }
+  function copySlot(from, to) {
+    slots[to] = { edo: slots[from].edo, pattern: slots[from].pattern.slice(), mode: slots[from].mode, name: slots[from].name };
+    if (to === activeSlot) loadSlot(to); else renderCompare();
+  }
+  function renderCompare() {
+    var aInfo = $('#slotAInfo'), bInfo = $('#slotBInfo');
+    if (aInfo) aInfo.textContent = slotInfo('A');
+    if (bInfo) bInfo.textContent = slotInfo('B');
+    var lg = $('#wheelLegend'); if (lg) lg.hidden = !overlayOn;
+    var ms = $('#matrixSlot'); if (ms) ms.textContent = activeSlot;
+    renderDeltaTable(); renderJustTable(); renderChordTables(); renderMatrixTable();
+  }
+  function renderDeltaTable() {
+    var box = $('#deltaTable'); if (!box) return;
+    var a = scaleCents(slots.A.edo, slots.A.pattern, slots.A.mode);
+    var b = scaleCents(slots.B.edo, slots.B.pattern, slots.B.mode);
+    var d = compareDeltas(a, b), maxAbs = 0, maxi = -1;
+    d.forEach(function (v, i) { if (Math.abs(v) > maxAbs) { maxAbs = Math.abs(v); maxi = i; } });
+    var h = '<table class="cmp-table"><tr><th>Deg</th><th>A \u00a2</th><th>B \u00a2</th><th>\u0394 (B\u2212A)</th></tr>';
+    d.forEach(function (v, i) {
+      h += '<tr' + (i === maxi ? ' class="maxdelta"' : '') + '><td>' + (i + 1) + '</td><td>' + fmt(a[i], 1) + '</td><td>' + fmt(b[i], 1) + '</td><td>' + (v >= 0 ? '+' : '') + fmt(v, 1) + '</td></tr>';
+    });
+    h += '</table>';
+    if (a.length !== b.length) h += '<p class="field-note">Different note counts (' + a.length + ' vs ' + b.length + ') — first ' + d.length + ' degrees compared.</p>';
+    box.innerHTML = h;
+  }
+  function vs12Error(centsVal, deg, n) {
+    var ref;
+    if (n === 7) ref = [0, 200, 400, 500, 700, 900, 1100][deg];
+    else ref = Math.round(centsVal / 100) * 100;
+    return centsVal - ref;
+  }
+  function signedCents(v) { return (v >= 0 ? '+' : '') + fmt(v, 1) + '\u00a2'; }
+  function renderJustTable() {
+    var box = $('#justTable'); if (!box) return;
+    var a = scaleCents(slots.A.edo, slots.A.pattern, slots.A.mode);
+    var b = scaleCents(slots.B.edo, slots.B.pattern, slots.B.mode);
+    var n = Math.min(a.length, b.length);
+    var h = '<table class="cmp-table"><tr><th>Deg</th><th>A \u00a2</th><th>A just</th><th>A vs 12</th><th>B \u00a2</th><th>B just</th><th>B vs 12</th></tr>';
+    for (var i = 0; i < n; i++) {
+      var ja = nearestJust(a[i]), jb = nearestJust(b[i]);
+      h += '<tr><td>' + (i + 1) + '</td><td>' + fmt(a[i], 1) + '</td><td>' + ja.ratio + ' ' + signedCents(ja.error) + '</td><td>' + signedCents(vs12Error(a[i], i, a.length)) + '</td><td>' + fmt(b[i], 1) + '</td><td>' + jb.ratio + ' ' + signedCents(jb.error) + '</td><td>' + signedCents(vs12Error(b[i], i, b.length)) + '</td></tr>';
+    }
+    h += '</table>';
+    if (a.length !== b.length) h += '<p class="field-note">Different note counts — first ' + n + ' degrees compared.</p>';
+    box.innerHTML = h;
+  }
+  function renderChordTables() {
+    ['A', 'B'].forEach(function (slot) {
+      var box = $('#chordTable' + slot); if (!box) return;
+      var s = slots[slot], n = s.pattern.length;
+      var h = '<table class="cmp-table"><tr><th>Deg</th><th>Triad</th><th>7th</th></tr>';
+      for (var d = 0; d < n; d++) {
+        var c = chordForDegree(s.edo, s.pattern, s.mode, d);
+        h += '<tr><td>' + (d + 1) + '</td><td>' + c.triad + ' (' + c.thirdName + ' ' + fmt(c.third, 1) + '\u00a2, ' + c.fifthName + ' ' + fmt(c.fifth, 1) + '\u00a2)</td><td>' + c.seventhLabel + ' (' + c.seventhName + ' ' + fmt(c.seventh, 1) + '\u00a2)</td></tr>';
+      }
+      h += '</table>';
+      box.innerHTML = h;
+    });
+  }
+  function renderMatrixTable() {
+    var box = $('#matrixTable'); if (!box) return;
+    var s = slots[activeSlot], m = intervalMatrix(s.edo, s.pattern, s.mode), n = m.length;
+    var h = '<table class="cmp-table"><tr><th>from \u2192 to</th>';
+    for (var j = 0; j < n; j++) h += '<th>' + (j + 1) + '</th>';
+    h += '</tr>';
+    for (var i = 0; i < n; i++) {
+      h += '<tr><td>' + (i + 1) + '</td>';
+      for (var k = 0; k < n; k++) h += '<td>' + fmt(m[i][k], 0) + '</td>';
+      h += '</tr>';
+    }
+    h += '</table>';
+    box.innerHTML = h;
+  }
+  // ---- v3: two-size symmetry solver (pure functions, no DOM) ----
+  // A two-size pattern has a big step L used a times and a small step s
+  // used b times, n = a + b, EDO = a*L + b*s. With d = L - s, that is
+  // n*s + a*d = EDO, so a*d and EDO leave the same remainder on
+  // division by n. g = gcd(a, n) must divide EDO or nothing works;
+  // otherwise the allowed d values are one arithmetic progression.
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function modInv(a, m) {
+    // a and m coprime, m >= 1; returns x in [0, m) with a*x leaving
+    // remainder 1 when divided by m. m = 1 gives 0 (every d works).
+    if (m === 1) return 0;
+    var m0 = m, x0 = 0, x1 = 1;
+    a = ((a % m) + m) % m;
+    while (a > 1) { var q = Math.floor(a / m); var t = m; m = a % m; a = t; t = x0; x0 = x1 - q * x0; x1 = t; }
+    if (x1 < 0) x1 += m0;
+    return x1;
+  }
+  function solveSymmetry(a, b, edo) {
+    var n = a + b, g = gcd(a, n);
+    var out = { ok: false, a: a, b: b, n: n, g: g, edo: edo, edoModN: ((edo % n) + n) % n };
+    if (edo % g !== 0) return out;
+    var n2 = n / g, a2 = a / g, e2 = edo / g;
+    var d0 = ((e2 * modInv(a2, n2)) % n2 + n2) % n2;
+    out.ok = true; out.step = n2; out.d0 = d0;
+    return out;
+  }
+  function allowedDs(a, b, edo) {
+    // Every allowed d with L and s whole steps between 1 and 255,
+    // ascending. d = d0 + k*(n/g); s = (EDO - a*d)/n, L = s + d.
+    var sol = solveSymmetry(a, b, edo);
+    if (!sol.ok) return { ok: false, sol: sol, list: [] };
+    var n = sol.n, step = sol.step, d0 = sol.d0;
+    var dMin = Math.ceil(Math.max((edo - 255 * n) / a, (n - edo) / b));
+    var dMax = Math.floor(Math.min((edo - n) / a, (255 * n - edo) / b));
+    var kMin = Math.ceil((dMin - d0) / step);
+    var kMax = Math.floor((dMax - d0) / step);
+    var list = [];
+    for (var k = kMin; k <= kMax; k++) {
+      var d = d0 + k * step;
+      var s = (edo - a * d) / n, L = s + d;
+      if (Number.isInteger(s) && s >= 1 && s <= 255 && L >= 1 && L <= 255) list.push({ d: d, L: L, s: s });
+    }
+    return { ok: true, sol: sol, list: list };
+  }
+  function distinctSizes(pattern) {
+    var seen = {};
+    pattern.forEach(function (v) { seen[v] = true; });
+    return Object.keys(seen).map(Number).sort(function (x, y) { return x - y; });
+  }
+  function deriveTwoSize(pattern) {
+    var sizes = {};
+    pattern.forEach(function (v) { sizes[v] = (sizes[v] || 0) + 1; });
+    var keys = Object.keys(sizes).map(Number).sort(function (x, y) { return x - y; });
+    if (keys.length !== 2) return null;
+    // Anchor on the MAJORITY size, not the larger one. The majority
+    // positions never move: in major they are the 5 whole-step
+    // positions, the minority positions the 2 semitone ones. When the
+    // scale flips, the majority step becomes the SMALLER one, so the
+    // ratio L/s falls below 1 and the knob keeps walking in the same
+    // direction. Anchoring on the larger step instead would invert
+    // the ratio back at the flip (0.5 becoming 2) and the knob would
+    // snap to the unflipped position — the v4 bug found in testing.
+    // Counts are rotation-proof, so modes do not move the anchor.
+    // Tie (equal counts): the larger size is the majority by
+    // convention; a flipped equal-count scale cannot be told apart
+    // by the knob, and will sit on the ratio >= 1 side.
+    var k0 = keys[0], k1 = keys[1], maj = k0, min = k1;
+    if (sizes[k1] > sizes[k0] || (sizes[k1] === sizes[k0] && k1 > k0)) { maj = k1; min = k0; }
+    return { L: maj, s: min, a: sizes[maj], b: sizes[min], n: pattern.length,
+             isLarge: pattern.map(function (v) { return v === maj; }) };
+  }
+  function patternFromLS(two, L, s) {
+    return two.isLarge.map(function (big) { return big ? L : s; });
+  }
+  // ---- v3: stretch by (L, s) instead of proportional rounding ----
+  // Same a/b counts in the target EDO; of the allowed pairs, pick the
+  // one whose big/small ratio is closest to the current shape's ratio.
+  function stretchPatternLS(shape, edo) {
+    var two = deriveTwoSize(shape);
+    if (!two) return { ok: false, reason: 'two-size' };
+    var res = allowedDs(two.a, two.b, edo);
+    if (!res.ok || !res.list.length) return { ok: false, reason: 'none', two: two, sol: res.sol };
+    var currentRatio = two.L / two.s, best = null, bestDiff = Infinity, bestAbsD = Infinity;
+    res.list.forEach(function (entry) {
+      var diff = Math.abs(entry.L / entry.s - currentRatio);
+      if (diff < bestDiff - 1e-12 || (Math.abs(diff - bestDiff) <= 1e-12 && Math.abs(entry.d) < bestAbsD)) {
+        bestDiff = diff; bestAbsD = Math.abs(entry.d); best = entry;
+      }
+    });
+    return { ok: true, two: two, entry: best, pattern: patternFromLS(two, best.L, best.s) };
+  }
+  function nearestWorkingEdos(a, b, edo) {
+    var below = null, above = null;
+    for (var dist = 1; dist <= 60 && (below === null || above === null); dist++) {
+      if (below === null && edo - dist >= 5) { var r1 = allowedDs(a, b, edo - dist); if (r1.ok && r1.list.length) below = edo - dist; }
+      if (above === null && edo + dist <= 200) { var r2 = allowedDs(a, b, edo + dist); if (r2.ok && r2.list.length) above = edo + dist; }
+    }
+    return { below: below, above: above };
+  }
+  // ---- v4: amplitude knob — walks REDUCED (L, s) pairs by ratio, EDO follows ----
+  // v3 bug, verified in the v3 code: the knob enumerated allowed
+  // d = L - s for a FIXED EDO. In 12-EDO major there is exactly one
+  // allowed d (d = 1, L = 2, s = 1), so the slider had a single
+  // position and any drag snapped back to 1 on mouse-up. Amplitude
+  // cannot change without the EDO changing, since EDO = a*L + b*s.
+  // The v4 knob therefore walks the ratio L/s through reduced pairs
+  // (gcd(L, s) = 1, 1 <= L, s <= 100), sorted by ratio, and the EDO
+  // follows from the pair. Reduced pairs are enough: (10,1) in
+  // 52-EDO and (100,10) in 520-EDO give identical degree cents; the
+  // 520 version is only finer resolution, not a different sound.
+  // No-snap design: dragging the slider or the step buttons only
+  // changes ampIndex and repaints the readout/table (ampSyncKnob) —
+  // they never call render(). renderAmp() re-derives ampIndex from
+  // the active scale's REDUCED pair, and the pair that was applied
+  // is already reduced, so after Apply the knob stays exactly where
+  // it was put instead of snapping back.
+  var ampList = [], ampTwo = null, ampIndex = 0;
+  var ampShape = null; // last two-size shape seen (positions + counts), so the knob survives ratio 1
+  function ratioPairList() {
+    if (ratioPairList.cache) return ratioPairList.cache;
+    var list = [];
+    for (var L = 1; L <= 100; L++) {
+      for (var s = 1; s <= 100; s++) {
+        if (gcd(L, s) !== 1) continue;
+        list.push({ L: L, s: s, ratio: L / s });
+      }
+    }
+    list.sort(function (x, y) { return (x.ratio - y.ratio) || (x.L - y.L) || (x.s - y.s); });
+    ratioPairList.cache = list;
+    return list;
+  }
+  function reducePair(L, s) { var g = gcd(L, s); return { L: L / g, s: s / g, ratio: L / s }; }
+  function ampEntry(two, L, s) {
+    var edo = two.a * L + two.b * s, stepC = 1200 / edo;
+    return { L: L, s: s, d: L - s, ratio: L / s, edo: edo,
+             Lc: L * stepC, sc: s * stepC, diff: (L - s) * stepC };
+  }
+  function ampNearestIndex(ratio) {
+    // Nearest pair in log-ratio space, so 0.5 and 2 are equally far from 1.
+    var best = 0, bestDiff = Infinity, target = Math.log(ratio);
+    ampList.forEach(function (e, i) {
+      var diff = Math.abs(Math.log(e.ratio) - target);
+      if (diff < bestDiff) { bestDiff = diff; best = i; }
+    });
+    return best;
+  }
+  function ampTableHtml(list, two, highlightIdx) {
+    var start = Math.max(0, Math.min(highlightIdx - 4, list.length - 9));
+    var rows = list.slice(start, start + 9);
+    var h = '<table class="amp-table"><tr><th>L/s</th><th>d</th><th>L</th><th>s</th><th>EDO</th><th>pattern</th><th>L \u00a2</th><th>s \u00a2</th><th>diff \u00a2</th><th>hearing</th><th></th></tr>';
+    rows.forEach(function (entry) {
+      var idx = list.indexOf(entry);
+      var notes = [];
+      if (idx === highlightIdx) notes.push('current');
+      if (entry.ratio === 1) notes.push('ratio 1 — equal steps');
+      if (entry.ratio < 1) notes.push('flipped');
+      var cls = [];
+      if (idx === highlightIdx) cls.push('current');
+      if (entry.ratio === 1) cls.push('zero');
+      if (entry.ratio < 1 && list[idx + 1] && list[idx + 1].ratio >= 1) cls.push('flip');
+      h += '<tr' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '><td>' + fmt(entry.ratio, 3) + '</td><td>' + entry.d + '</td><td>' + entry.L + '</td><td>' + entry.s + '</td><td>' + entry.edo + '</td><td>' + patternFromLS(two, entry.L, entry.s).join('-') + '</td><td>' + fmt(entry.Lc, 2) + '</td><td>' + fmt(entry.sc, 2) + '</td><td>' + (entry.diff >= 0 ? '+' : '') + fmt(entry.diff, 2) + '</td><td>' + (Math.abs(entry.diff) > 12 ? 'audible' : 'below hearing') + '</td><td>' + notes.join(' \u00b7 ') + '</td></tr>';
+    });
+    h += '</table>';
+    if (list.length > 9) h += '<p class="field-note">Showing ' + rows.length + ' of ' + list.length + ' reduced pairs for this shape, centred on the knob.</p>';
+    return h;
+  }
+  function ampReadoutHtml(entry, two) {
+    var flipText = entry.ratio < 1 ? 'flipped — s is now bigger than L' : (entry.ratio === 1 ? 'ratio 1 — L = s, all steps equal, amplitude zero' : 'not flipped — L is bigger than s');
+    return '<b>L/s = ' + fmt(entry.ratio, 3) + ' (' + entry.L + '/' + entry.s + ')</b> · d = ' + entry.d + ' · EDO ' + entry.edo + ' · ' + patternFromLS(two, entry.L, entry.s).join('-') +
+      '<br>L ' + fmt(entry.Lc, 2) + '\u00a2 · s ' + fmt(entry.sc, 2) + '\u00a2 · diff ' + (entry.diff >= 0 ? '+' : '') + fmt(entry.diff, 2) + '\u00a2' +
+      '<br>' + flipText + ' · ' + (Math.abs(entry.diff) > 12 ? 'audible' : 'below hearing');
+  }
+  function ampSyncKnob() {
+    var slider = $('#ampSlider'), rInput = $('#ampRatioInput'), rOut = $('#ampRatioOut');
+    var entry = ampList[ampIndex];
+    if (!entry || !slider) return;
+    slider.max = ampList.length - 1;
+    slider.value = ampIndex;
+    if (rInput) rInput.value = fmt(entry.ratio, 3);
+    if (rOut) rOut.textContent = 'L/s = ' + fmt(entry.ratio, 3);
+    var minL = $('#ampMinLabel'), maxL = $('#ampMaxLabel');
+    if (minL) minL.textContent = 'L/s = ' + fmt(ampList[0].ratio, 3);
+    if (maxL) maxL.textContent = 'L/s = ' + fmt(ampList[ampList.length - 1].ratio, 3);
+    var ro = $('#ampReadout'); if (ro) ro.innerHTML = ampReadoutHtml(entry, ampTwo);
+    var wrap = $('#ampTableWrap'); if (wrap) wrap.innerHTML = ampTableHtml(ampList, ampTwo, ampIndex);
+    var prev = $('#ampPrev'), next = $('#ampNext');
+    if (prev) prev.disabled = ampIndex <= 0;
+    if (next) next.disabled = ampIndex >= ampList.length - 1;
+  }
+  function renderAmp() {
+    var slotEl = $('#ampSlot'); if (slotEl) slotEl.textContent = activeSlot;
+    var facts = $('#ampFacts'), wrap = $('#ampTableWrap'), knob = $('#ampKnob'), msg = $('#ampMsg');
+    if (!facts || !wrap || !knob || !msg) return;
+    var pat = rotated(state.pattern, state.mode);
+    var two = deriveTwoSize(pat);
+    if (!two) {
+      if (distinctSizes(pat).length === 1 && ampShape && ampShape.n === pat.length) {
+        // Ratio 1: every step is equal, so no two-size shape can be
+        // derived from the pattern — keep the last shape's positions
+        // and counts, with L = s = the equal step. The knob can then
+        // move off ratio 1 in either direction instead of dying at
+        // the zero point. (Applying a ratio resets the mode to 0, so
+        // the stored positions still line up with the pattern.)
+        two = { L: pat[0], s: pat[0], a: ampShape.a, b: ampShape.b, n: pat.length, isLarge: ampShape.isLarge };
+      } else {
+        facts.innerHTML = ''; wrap.innerHTML = ''; knob.hidden = true; ampList = []; ampTwo = null;
+        var nSizes = distinctSizes(pat).length;
+        msg.textContent = 'The amplitude knob needs a two-size pattern — steps of exactly two different sizes. This scale has ' + nSizes + ' distinct step size' + (nSizes === 1 ? '' : 's') + ', so there is no ratio L/s to turn.';
+        return;
+      }
+    } else {
+      ampShape = { a: two.a, b: two.b, n: two.n, isLarge: two.isLarge };
+    }
+    msg.textContent = '';
+    var edo = state.edo, n = two.n, a = two.a, b = two.b;
+    var res = allowedDs(a, b, edo);
+    var sol = res.sol;
+    var zero = edo / n;
+    var zeroText = (edo % n === 0)
+      ? 'reachable — exact equal step of ' + zero
+      : 'not reachable: ' + edo + '/' + n + ' = ' + fmt(zero, 6) + ' is not a whole step';
+    var condText;
+    if (!res.ok) {
+      condText = 'No gap works in this EDO: ' + a + ' × d and ' + edo + ' can never leave the same remainder when divided by ' + n + ' — ' + a + ' and ' + n + ' share the factor ' + sol.g + ', and ' + sol.g + ' does not divide ' + edo + '.';
+    } else {
+      var samples = [];
+      for (var k = -1; k <= 2; k++) samples.push(sol.d0 + k * sol.step);
+      condText = a + ' × d and ' + edo + ' must leave the same remainder when divided by ' + n + ' (both leave remainder ' + sol.edoModN + '), so d must leave remainder ' + sol.d0 + ' when divided by ' + sol.step + ': d = …, ' + samples.join(', ') + ', …';
+    }
+    var reduceNote = '';
+    var red = reducePair(two.L, two.s);
+    if (red.L !== two.L || red.s !== two.s) {
+      var redEdo = a * red.L + b * red.s;
+      reduceNote = '<p><b>This scale reduces:</b> L = ' + two.L + ', s = ' + two.s + ' share the factor ' + gcd(two.L, two.s) + ', so it is the reduced pair (' + red.L + ', ' + red.s + ') — the same degree cents in ' + redEdo + '-EDO as ' + pat.join('-') + ' in ' + edo + '-EDO. The knob sits on the reduced pair.</p>';
+    }
+    facts.innerHTML =
+      '<p><b>EDO</b> <span class="mono">' + edo + '</span> · <b>notes n</b> <span class="mono">' + n + '</span> · <b>majority steps a</b> <span class="mono">' + a + '</span> · <b>minority steps b</b> <span class="mono">' + b + '</span></p>' +
+      '<p><b>Equation</b> <span class="mono">' + n + '·s + ' + a + '·d = ' + edo + '</span> — s is the minority step, L = s + d the majority step; ' + a + ' majority steps plus ' + b + ' minority steps add up to the octave.</p>' +
+      '<p><b>Zero point</b> (amplitude zero, L = s): <span class="mono">' + edo + '/' + n + ' = ' + fmt(zero, 6) + '</span> — ' + zeroText + '.</p>' +
+      '<p><b>One EDO step</b> <span class="mono">1200/' + edo + ' = ' + fmt(1200 / edo, 2) + '¢</span></p>' +
+      '<p><b>Which gaps can work in this EDO</b> ' + condText + ' In this fixed EDO there ' + (res.ok && res.list.length === 1 ? 'is only one (L, s) pair' : 'are ' + (res.ok ? res.list.length : 0) + ' (L, s) pairs') + ' — that is why the old knob, which held the EDO fixed, could not move. The knob below lets the EDO follow the ratio instead.</p>' +
+      reduceNote;
+    if (!res.ok || !res.list.length) {
+      wrap.innerHTML = ''; knob.hidden = true; ampList = []; ampTwo = null;
+      msg.textContent = res.ok
+        ? 'The arithmetic allows gaps here, but none of them keeps both step sizes between 1 and 255.'
+        : 'No (L, s) pair exists for this shape in ' + edo + '-EDO.';
+      return;
+    }
+    ampTwo = two;
+    // The knob list is the reduced pairs, filtered to pairs whose EDO
+    // for THIS shape stays inside the 1200 cap (a 16-note shape can
+    // otherwise push past it at the top ratios).
+    ampList = ratioPairList().filter(function (p) {
+      var e = a * p.L + b * p.s;
+      return e >= 5 && e <= 1200;
+    }).map(function (p) { return ampEntry(two, p.L, p.s); });
+    // The knob sits on the active scale's own REDUCED pair. A pair
+    // that was applied is already reduced, so after Apply this finds
+    // the same index again — the knob does not snap back.
+    var found = -1;
+    ampList.forEach(function (e, i) { if (e.L === red.L && e.s === red.s) found = i; });
+    if (found >= 0) {
+      ampIndex = found;
+    } else {
+      // Current reduced pair is outside the knob list (its L or s is
+      // over 100, or its EDO is over the 1200 cap): sit on the
+      // nearest ratio instead and say so in the readout.
+      ampIndex = ampNearestIndex(red.ratio);
+      msg.textContent = 'This scale\'s reduced pair (' + red.L + ', ' + red.s + ') is outside the knob\'s 1–100 range, so the knob sits on the nearest ratio, ' + fmt(ampList[ampIndex].ratio, 3) + '.';
+    }
+    knob.hidden = false;
+    ampSyncKnob();
+  }
+  var ampSliderEl = $('#ampSlider');
+  if (ampSliderEl) ampSliderEl.addEventListener('input', function () { ampIndex = Number(this.value) || 0; ampSyncKnob(); });
+  var ampPrevEl = $('#ampPrev');
+  if (ampPrevEl) ampPrevEl.addEventListener('click', function () { if (ampIndex > 0) { ampIndex--; ampSyncKnob(); } });
+  var ampNextEl = $('#ampNext');
+  if (ampNextEl) ampNextEl.addEventListener('click', function () { if (ampIndex < ampList.length - 1) { ampIndex++; ampSyncKnob(); } });
+  var ampRatioInputEl = $('#ampRatioInput');
+  if (ampRatioInputEl) ampRatioInputEl.addEventListener('change', function () {
+    var v = parseFloat(this.value);
+    if (!ampList.length) return;
+    if (isNaN(v) || v <= 0) { this.value = fmt(ampList[ampIndex].ratio, 3); return; }
+    ampIndex = ampNearestIndex(v); ampSyncKnob();
+  });
+  $$('.amp-jump').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!ampList.length) return;
+      ampIndex = ampNearestIndex(parseFloat(b.dataset.ratio)); ampSyncKnob();
+    });
+  });
+  var ampLoadCurrentEl = $('#ampLoadCurrent');
+  if (ampLoadCurrentEl) ampLoadCurrentEl.addEventListener('click', function () {
+    // Load the scale this section is describing — the active slot as it
+    // stands, before any knob change — for playing and analysis. The
+    // knob preview is a different scale until Apply ratio loads it, so
+    // this button always loads the facts scale, never the preview.
+    // applyState re-syncs the pattern/EDO boxes and re-renders the
+    // keyboard, wheel, degree table, interval matrix and chord tables.
+    var pat = rotated(state.pattern, state.mode);
+    applyState(pat, state.name);
+  });
+  var ampApplyEl = $('#ampApply');
+  if (ampApplyEl) ampApplyEl.addEventListener('click', function () {
+    if (!ampList.length || !ampTwo) return;
+    var entry = ampList[ampIndex];
+    // The EDO follows the ratio: set it BEFORE applyState, which
+    // validates the pattern against state.edo.
+    state.edo = entry.edo;
+    var edoEl = $('#edo'); if (edoEl) edoEl.value = entry.edo;
+    var genEl = $('#generator'); if (genEl) genEl.max = Math.max(1, entry.edo - 1);
+    applyState(patternFromLS(ampTwo, entry.L, entry.s), 'Ratio ' + entry.L + '/' + entry.s + ' · ' + entry.edo + '-EDO');
+  });
+  function renderStretchInput() {
+    var el = $('#stretchPattern');
+    if (el && document.activeElement !== el) el.value = state.pattern.join('-');
+    var box = $('#stretchEdos'); if (!box) return;
+    if (box.childNodes.length) return;
+    [12, 19, 29, 31, 41, 51, 53].forEach(function (edo) {
+      var b = document.createElement('button'); b.className = 'chip'; b.textContent = edo + '-EDO';
+      b.addEventListener('click', function () { loadStretchEdo(edo); });
+      box.appendChild(b);
+    });
+  }
+  function loadStretchEdo(edo) {
+    var shape = parsePattern(($('#stretchPattern') || {}).value || state.pattern.join('-'));
+    var r = stretchPatternLS(shape, edo);
+    if (!r.ok) {
+      if (r.reason === 'two-size') { $('#error').textContent = 'Stretching needs a two-size step shape (exactly two different step sizes).'; return; }
+      var near = nearestWorkingEdos(r.two.a, r.two.b, edo);
+      var msg = 'No two-size stretch of that shape works in ' + edo + '-EDO.';
+      var names = [];
+      if (near.below !== null) names.push(near.below + '-EDO');
+      if (near.above !== null) names.push(near.above + '-EDO');
+      if (names.length) msg += ' Nearest EDOs that do work: ' + names.join(' and ') + '.';
+      $('#error').textContent = msg; return;
+    }
+    state.edo = edo; var edoEl = $('#edo'); if (edoEl) edoEl.value = edo;
+    applyState(r.pattern, 'Stretched \u00b7 ' + edo + '-EDO');
+  }
+  function renderGenSweep() {
+    var box = $('#genSweep'); if (!box) return;
+    box.innerHTML = '';
+    var g5 = fifthGenerator(state.edo), count = state.pattern.length;
+    [g5 - 1, g5, g5 + 1].forEach(function (g) {
+      if (g < 1 || g > state.edo - 1) return;
+      var b = document.createElement('button'); b.className = 'chip';
+      b.textContent = 'gen ' + g + ' \u00b7 ' + fmt(g * 1200 / state.edo, 0) + '\u00a2';
+      b.addEventListener('click', function () {
+        applyState(mosPattern(state.edo, g, count), 'Generator ' + g + ' MOS');
+      });
+      box.appendChild(b);
+    });
+  }
+  function loadSavedPairs() { try { return JSON.parse(localStorage.getItem(PAIR_KEY) || '[]'); } catch (e) { return []; } }
+  function saveSavedPairs(list) { try { localStorage.setItem(PAIR_KEY, JSON.stringify(list)); } catch (e) {} }
+  function loadPair(pair) {
+    slots.A = { edo: pair.A.edo, pattern: pair.A.pattern.slice(), mode: pair.A.mode || 0, name: pair.A.name };
+    slots.B = { edo: pair.B.edo, pattern: pair.B.pattern.slice(), mode: pair.B.mode || 0, name: pair.B.name };
+    loadSlot('A');
+    renderPairList();
+  }
+  function renderPairList() {
+    var box = $('#pairList'); if (!box) return;
+    box.innerHTML = '';
+    function addRow(name, pair, savedIndex) {
+      var row = document.createElement('div'); row.className = 'neighbor';
+      var txt = document.createElement('span'); txt.textContent = name + ' — A: ' + pair.A.edo + '-EDO ' + pair.A.pattern.join('-') + ' · B: ' + pair.B.edo + '-EDO ' + pair.B.pattern.join('-');
+      var b = document.createElement('button'); b.textContent = 'Load';
+      b.addEventListener('click', function () { loadPair(pair); });
+      row.appendChild(txt); row.appendChild(b);
+      if (savedIndex !== null && savedIndex !== undefined) {
+        var del = document.createElement('button'); del.textContent = 'Delete';
+        del.addEventListener('click', function () { var list = loadSavedPairs(); list.splice(savedIndex, 1); saveSavedPairs(list); renderPairList(); });
+        row.appendChild(del);
+      }
+      box.appendChild(row);
+    }
+    BUILTIN_PAIRS.forEach(function (p) { addRow(p.name + ' (built-in)', p, null); });
+    loadSavedPairs().forEach(function (p, i) { addRow(p.name, p, i); });
+  }
+  function updateBusFilters() {
+    if (!audio || !busHp || !busLp) return;
+    var hpOn = document.getElementById('hpOn'), lpOn = document.getElementById('lpOn');
+    busHp.frequency.setTargetAtTime(hpOn && hpOn.checked ? 41 : 10, audio.currentTime, 0.02);
+    busLp.frequency.setTargetAtTime(lpOn && lpOn.checked ? 4975 : 20000, audio.currentTime, 0.02);
+  }
+  function updateDelay() {
+    var mixEl = document.getElementById('delayMix');
+    var on = !!(document.getElementById('delayOn') && document.getElementById('delayOn').checked);
+    if (mixEl) mixEl.disabled = !on;
+    if (!audio || !delayWet || !feedback) return;
+    delayWet.gain.setTargetAtTime(on ? (Number(mixEl.value) / 100) : 0, audio.currentTime, 0.02);
+    feedback.gain.setTargetAtTime(on ? 0.12 : 0, audio.currentTime, 0.02);
+  }
+  function render() {
+    var pat=rotated(state.pattern,state.mode), pos=positions(pat), stepC=1200/state.edo;
+    $('#scaleName').textContent=state.name + (state.mode ? ' · mode '+(state.mode+1) : '');
+    $('#edoBadge').textContent=state.edo+'-EDO';
+    $('#patternReadout').textContent=pat.join(' · ');
+    var min=Math.min.apply(null,pat)*stepC, max=Math.max.apply(null,pat)*stepC;
+    $('#smallest').textContent=fmt(min)+'¢'; $('#largest').textContent=fmt(max)+'¢'; $('#spread').textContent=fmt(max-min)+'¢';
+    renderWheel(pos); renderTable(pos); renderModes(); renderKeyboard(pos); renderNeighbors(pat);
+    syncActiveSlot(); renderCompare(); renderStretchInput(); renderGenSweep(); renderAmp();
+    $('#generatorEcho').textContent=$('#generator').value;
+  }
+  function point(angle, r) { var a=(angle-90)*Math.PI/180; return [210+r*Math.cos(a),210+r*Math.sin(a)]; }
+  function svgEl(name, attrs) { var e=document.createElementNS('http://www.w3.org/2000/svg',name); Object.keys(attrs||{}).forEach(function(k){e.setAttribute(k,attrs[k]);}); return e; }
+  function renderWheel(pos) {
+    var svg=$('#wheel'); svg.innerHTML='';
+    svg.appendChild(svgEl('circle',{cx:210,cy:210,r:154,class:'wheel-ring'}));
+    var otherSlot = activeSlot === 'A' ? 'B' : 'A';
+    var other = slots[otherSlot];
+    var tickEdo = overlayOn ? Math.max(state.edo, other.edo) : state.edo;
+    for(var t=0;t<tickEdo;t++){
+      var a=t/tickEdo*360, p1=point(a,146), p2=point(a,t%5===0?154:151);
+      svg.appendChild(svgEl('line',{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],class:'wheel-tick'}));
+    }
+    var path='';
+    pos.forEach(function(st,i){ var p=point(st/state.edo*360,154); path+=(i?' L ':'M ')+p[0]+' '+p[1]; });
+    var first=point(pos[0]/state.edo*360,154); path+=' L '+first[0]+' '+first[1];
+    svg.appendChild(svgEl('path',{d:path,class:'wheel-arc'}));
+    pos.forEach(function(st,i){
+      var next = pos[(i+1)%pos.length] + (i===pos.length-1 ? state.edo : 0);
+      var midAngle = ((st + (next-st)/2) % state.edo) / state.edo * 360;
+      var labelPoint = point(midAngle, 181);
+      var angleLabel = svgEl('text',{x:labelPoint[0],y:labelPoint[1],class:'edge-angle'});
+      angleLabel.textContent = fmt((next-st)*360/state.edo,2)+'°';
+      svg.appendChild(angleLabel);
+      var p=point(st/state.edo*360,154), g=svgEl('g',{class:'wheel-node','data-index':i,role:'button','aria-label':'Play degree '+(i+1)});
+      g.appendChild(svgEl('circle',{cx:p[0],cy:p[1],r:i===0?18:15}));
+      var tx=svgEl('text',{x:p[0],y:p[1]}); tx.textContent=noteLabel(st,i); g.appendChild(tx);
+      g.addEventListener('pointerdown',function(e){ e.preventDefault(); noteOn('wheel'+i,frequency(st),g); });
+      g.addEventListener('pointerup',function(){ noteOff('wheel'+i,g); }); g.addEventListener('pointerleave',function(){ noteOff('wheel'+i,g); });
+      svg.appendChild(g);
+    });
+    if (overlayOn) {
+      var opos = positions(rotated(other.pattern, other.mode));
+      var opath='';
+      opos.forEach(function(st,i){ var p=point(st/other.edo*360,154); opath+=(i?' L ':'M ')+p[0]+' '+p[1]; });
+      var ofirst=point(opos[0]/other.edo*360,154); opath+=' L '+ofirst[0]+' '+ofirst[1];
+      svg.appendChild(svgEl('path',{d:opath,class:'wheel-arc-b'}));
+      opos.forEach(function(st,i){
+        var p=point(st/other.edo*360,154), g=svgEl('g',{class:'wheel-node wheel-node-b','data-index':i,role:'button','aria-label':'Play ' + otherSlot + ' degree '+(i+1)});
+        g.appendChild(svgEl('circle',{cx:p[0],cy:p[1],r:11}));
+        var tx=svgEl('text',{x:p[0],y:p[1]}); tx.textContent=String(i+1); g.appendChild(tx);
+        g.addEventListener('pointerdown',function(e){ e.preventDefault(); noteOn('wheelB'+i,frequencyFor(other.edo,st),g); });
+        g.addEventListener('pointerup',function(){ noteOff('wheelB'+i,g); }); g.addEventListener('pointerleave',function(){ noteOff('wheelB'+i,g); });
+        svg.appendChild(g);
+      });
+    }
+    var main=svgEl('text',{x:210,y:203,class:'wheel-center-main'}); main.textContent=overlayOn ? (state.edo+' + '+other.edo+'-EDO') : (state.edo+'-EDO'); svg.appendChild(main);
+    var sub=svgEl('text',{x:210,y:228,class:'wheel-center-sub'}); sub.textContent=overlayOn ? ('A '+slots.A.pattern.length+' NOTES · B '+slots.B.pattern.length+' NOTES') : (state.pattern.length+' NOTES · '+fmt(1200/state.edo,1)+'¢/STEP'); svg.appendChild(sub);
+  }
+  function renderTable(pos) {
+    var box=$('#degreeTable'); box.innerHTML='';
+    pos.forEach(function(st,i){
+      var row=document.createElement('div'); row.className='degree-row';
+      row.innerHTML='<span>'+(i+1)+'</span><span>'+st+' step'+(st===1?'':'s')+'</span><span class="bar"><i style="width:'+((st/state.edo)*100)+'%"></i></span><span>'+fmt(st*360/state.edo,2)+'°</span><span>'+fmt(cents(st),1)+'¢</span>';
+      box.appendChild(row);
+    });
+  }
+  function renderModes() {
+    var box=$('#modeStrip'); box.innerHTML='';
+    state.pattern.forEach(function(_,i){ var b=document.createElement('button'); b.className='mode-btn'+(i===state.mode?' active':''); b.textContent=i+1; b.title='Rotate to mode '+(i+1); b.addEventListener('click',function(){state.mode=i;render();}); box.appendChild(b); });
+  }
+  function frequency(step,octaveOffset){ return state.baseHz*Math.pow(2,(octaveOffset||0)+step/state.edo); }
+  function addKeyText(button,className,text){var span=document.createElement('span');span.className=className;span.textContent=text;button.appendChild(span);}
+  function renderKeyboard(pos) {
+    var box=$('#keyboard'); box.innerHTML=''; var shortcutEls={}, scaleLength=pos.length;
+    keyboardRows.forEach(function(row){
+      var lane=document.createElement('div'); lane.className='keyboard-lane';
+      var head=document.createElement('div'); head.className='keyboard-lane-head';
+      var title=document.createElement('span'); title.textContent=row.label+' · '+row.keys[0].toUpperCase()+'–'+row.keys[row.keys.length-1].toUpperCase();
+      var anchor=document.createElement('strong'); anchor.textContent=(row.octave===0?'Bell ':'')+bellDisplay(row.octave);
+      head.appendChild(title); head.appendChild(anchor); lane.appendChild(head);
+      var keysBox=document.createElement('div'); keysBox.className='keyboard'; keysBox.dataset.octave=row.octave; keysBox.style.setProperty('--keys',row.keys.length);
+      row.keys.forEach(function(key,i){
+        var scaleDegree=i%scaleLength, octaveCarry=Math.floor(i/scaleLength), st=pos[scaleDegree]+octaveCarry*state.edo;
+        var b=document.createElement('button'), upward=octaveCarry?'↑'+(octaveCarry>1?octaveCarry:''):'';
+        var label=state.edo===12?midiName(state.anchorMidi+row.octave*12+st):(scaleDegree===0?noteNames12[mod(state.anchorMidi,12)]+upward:String(scaleDegree+1)+upward);
+        var centLabel=octaveCarry?(octaveCarry===1?'oct + ':'+'+octaveCarry+' oct + ')+fmt(1200*pos[scaleDegree]/state.edo,1)+'¢':fmt(1200*st/state.edo,1)+'¢';
+        b.type='button'; b.className='key shortcut';
+        b.dataset.shortcut=key; b.dataset.step=st; b.dataset.octave=row.octave; b.dataset.id='kbd:'+key;
+        addKeyText(b,'degree',key.toUpperCase());
+        addKeyText(b,'note',label);
+        addKeyText(b,'cents',centLabel);
+        shortcutEls[key]=b;
+        b.setAttribute('aria-label',key.toUpperCase()+', scale degree '+(scaleDegree+1)+(octaveCarry?', octave +'+octaveCarry:'' )+', '+fmt(frequency(st,row.octave),2)+' hertz');
+        b.addEventListener('pointerdown',function(e){e.preventDefault();b.setPointerCapture&&b.setPointerCapture(e.pointerId);noteOn(b.dataset.id,frequency(st,row.octave),b);});
+        ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){b.addEventListener(ev,function(){noteOff(b.dataset.id,b);});});
+        keysBox.appendChild(b);
+      });
+      lane.appendChild(keysBox); box.appendChild(lane);
+    });
+    box._shortcutEls=shortcutEls;
+  }
+  function renderNeighbors(pat) {
+    var box=$('#neighbors'); box.innerHTML=''; var made=0;
+    for(var i=0;i<pat.length && made<3;i++){
+      if(pat[i]>1){ var n=pat.slice(); n[i]-=1; n[(i+1)%n.length]+=1; var row=document.createElement('div'); row.className='neighbor'; var txt=document.createElement('span'); txt.textContent=n.join('-'); var b=document.createElement('button'); b.textContent='Load'; (function(arr){b.addEventListener('click',function(){ applyState(arr,'Transfer neighbor'); });})(n); row.appendChild(txt); row.appendChild(b); box.appendChild(row); made++; }
+    }
+  }
+  function ensureAudio() {
+    if(audio) { if(audio.state==='suspended') audio.resume(); return; }
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC){$('#audioStatus').textContent='Web Audio is not supported in this browser.';return;}
+    audio=new AC(); master=audio.createGain(); compressor=audio.createDynamicsCompressor();
+    busHp=audio.createBiquadFilter(); busHp.type='highpass'; busHp.frequency.value=41; busHp.Q.value=0.7;
+    busLp=audio.createBiquadFilter(); busLp.type='lowpass'; busLp.frequency.value=4975; busLp.Q.value=0.7;
+    delay=audio.createDelay(.5); feedback=audio.createGain(); delayWet=audio.createGain();
+    master.gain.value=(Number($('#volume').value)/100)*.45; delay.delayTime.value=.18; feedback.gain.value=0; delayWet.gain.value=0;
+    // Voices -> master -> HP 41 Hz -> LP 4975 Hz -> compressor -> out.
+    // Delay is an optional send off the filtered bus, off by default.
+    master.connect(busHp); busHp.connect(busLp); busLp.connect(compressor); compressor.connect(audio.destination);
+    busLp.connect(delay); delay.connect(feedback); feedback.connect(delay); delay.connect(delayWet); delayWet.connect(compressor);
+    updateBusFilters(); updateDelay();
+    $('#audioStatus').textContent='Synth ready · '+audio.sampleRate.toLocaleString()+' Hz';
+  }
+  function readLabSettings() {
+    function num(id, d) { var el = document.getElementById(id); var v = el ? parseFloat(el.value) : NaN; return isNaN(v) ? d : v; }
+    var bo = document.getElementById("bassOctaveOn");
+    return { brightness: num("brightness", 1), body: num("body", 100), warmth: num("warmth", 100),
+             bassOctaveOn: !!(bo && bo.checked), bassOctaveLevel: num("bassOctaveLevel", 50) };
+  }
+  function createVoice(freq, sustained) {
+    ensureAudio(); if (!audio) return null;
+    var spec = voicingSpec(document.getElementById("voice").value);
+    // The Cutoff slider is the tracking low-pass CAP for rich voices:
+    // never raise a voice above its designed cap (Amp-Friendly: 4000 Hz),
+    // and at the 7000 Hz default every voice sounds as designed.
+    var lpCap = Number(document.getElementById("cutoff").value);
+    var spec2 = {};
+    Object.keys(spec).forEach(function (k) { spec2[k] = spec[k]; });
+    spec2.lpCap = Math.min(spec.lpCap || 8000, lpCap);
+    var adsr = { attack: Number(document.getElementById("attack").value) / 1000,
+                 decay: 0.15, sustain: 0.8,
+                 release: Number(document.getElementById("release").value) / 1000 };
+    var built = buildVoice(audio, freq, spec2, adsr, master, undefined,
+                           { bypass: true, lab: readLabSettings() });
+    // buildVoice returns { gain, oscs, stopTime }; keep the old shape
+    // releaseVoice / the cutoff handler expect, with filter null: the
+    // tracking low-pass lives inside buildVoice, so Cutoff (cap) applies
+    // to notes started after the slider moves, not to held notes.
+    return { gain: built.gain, oscs: built.oscs, filter: null, stopped: false };
+  }
+  function releaseVoice(v, fast) {
+    if (!v || v.stopped || !audio) return; v.stopped = true;
+    var now = audio.currentTime, rel = fast ? .04 : Number(document.getElementById("release").value) / 1000;
+    v.gain.gain.cancelScheduledValues(now);
+    v.gain.gain.setTargetAtTime(.0001, now, Math.max(.01, rel / 4));
+    var stopAt = now + rel + .08;
+    v.oscs.forEach(function (o) {
+      try {
+        if (o && o.__noise) o.__noise.stop(stopAt);
+        else if (o) o.stop(stopAt);
+      } catch (e) { /* already stopped */ }
+    });
+  }
+  function noteOn(id,freq,el){ if(voices.has(id)) releaseVoice(voices.get(id),true); var v=createVoice(freq,false); if(v)voices.set(id,v); if(el)el.classList.add('active'); }
+  function noteOff(id,el){ var v=voices.get(id); releaseVoice(v,false); voices.delete(id); if(el)el.classList.remove('active'); }
+  function stopEverything(){
+    playTimers.forEach(clearTimeout); playTimers=[]; voices.forEach(function(v){releaseVoice(v,true);}); voices.clear(); heldKeys={};
+    if(droneVoice){releaseVoice(droneVoice,true);droneVoice=null;} var d=$('#drone'); if(d)d.classList.remove('on'); $$('.key,.wheel-node').forEach(function(e){e.classList.remove('active');});
+  }
+  function playScale(){
+    stopEverything(); ensureAudio(); var pat=rotated(state.pattern,state.mode), pos=positions(pat).concat([state.edo]), beat=60000/Number($('#tempo').value);
+    var lowKeys=$$('.keyboard[data-octave="0"] .key:not(.unassigned)');
+    pos.forEach(function(st,i){ playTimers.push(setTimeout(function(){ var el=lowKeys[i]; noteOn('seq'+i,frequency(st,0),el); playTimers.push(setTimeout(function(){noteOff('seq'+i,el);},beat*.72)); },i*beat)); });
+  }
+  function commitBellPitch() {
+    var parsed=parsePitch($('#bellNote').value);
+    if(!parsed){$('#bellHint').textContent='Use a note name and octave, such as A2, C♯4, or Bb3.';return false;}
+    if(parsed.hz<20||parsed.hz>1125){$('#bellHint').textContent='Choose a bell note from E0 through C♯6 for the four-octave instrument.';return false;}
+    state.anchorMidi=parsed.midi; state.baseHz=parsed.hz; $('#bellNote').value=midiName(parsed.midi); $('#baseFreq').value=fmt(parsed.hz,2); updateBellHint(); stopEverything(); render(); return true;
+  }
+  function commitBellFrequency() {
+    var hz=Number($('#baseFreq').value);
+    if(!isFinite(hz)||hz<20||hz>1125){$('#bellHint').textContent='Enter a bell frequency from 20 to 1,125 Hz.';return false;}
+    state.baseHz=hz; state.anchorMidi=Math.round(69+12*Math.log(hz/440)/Math.LN2); updateBellHint(); stopEverything(); render(); return true;
+  }
+  $$('.method').forEach(function(b){b.addEventListener('click',function(){setMethod(b.dataset.method);});});
+  $$('.bell-method').forEach(function(b){b.addEventListener('click',function(){setBellMode(b.dataset.bellMethod);});});
+  $('#bellNote').addEventListener('change',commitBellPitch);
+  $('#baseFreq').addEventListener('change',commitBellFrequency);
+  $('#apply').addEventListener('click',function(){
+    state.edo=Math.max(5,Math.min(1200,Number($('#edo').value)||29)); $('#edo').value=state.edo;
+    var method=$('.method.active').dataset.method, p, name;
+    if(method==='custom'){p=parsePattern($('#pattern').value);name='Custom scale';}
+    if(method==='even'){var c=Number($('#noteCount').value);p=evenPattern(state.edo,c);name='Most-even '+c;}
+    if(method==='mos'){var g=Number($('#generator').value);var mc=Number($('#mosCount').value);p=mosPattern(state.edo,g,mc);name='Generator '+g+' MOS';}
+    applyState(p,name);
+  });
+  $$('.chip').forEach(function(b){b.addEventListener('click',function(){
+    $$('.chip').forEach(function(x){x.classList.remove('active');}); b.classList.add('active'); state.edo=Number(b.dataset.edo); $('#edo').value=state.edo; setMethod('custom'); applyState(parsePattern(b.dataset.pattern),b.textContent); });});
+  ['cutoff','attack','release','tempo','volume','brightness','body','warmth','bassOctaveLevel'].forEach(function(id){$('#'+id).addEventListener('input',function(){
+    if(id==='cutoff')$('#cutoffOut').textContent=Number(this.value)>=1000?(Number(this.value)/1000).toFixed(1)+'k':this.value;
+    if(id==='attack')$('#attackOut').textContent=this.value+'ms'; if(id==='release')$('#releaseOut').textContent=this.value+'ms'; if(id==='tempo')$('#tempoOut').textContent=this.value;
+    if(id==='volume'){ $('#volumeOut').textContent=this.value+'%'; if(master&&audio)master.gain.setTargetAtTime((Number(this.value)/100)*.45,audio.currentTime,.02); }
+    if(id==='brightness')$('#brightnessOut').textContent=parseFloat(this.value).toFixed(2)+'×';
+    if(id==='body')$('#bodyOut').textContent=this.value+'%';
+    if(id==='warmth')$('#warmthOut').textContent=this.value+'%';
+    if(id==='bassOctaveLevel')$('#bassOctaveLevelOut').textContent=this.value+'%';
+    // Cutoff is a cap on the tracking low-pass inside buildVoice, applied
+    // when a note starts; held notes keep the cap they started with.
+  });});
+  $('#playScale').addEventListener('click',playScale); $('#stopAll').addEventListener('click',stopEverything);
+  $('#drone').addEventListener('click',function(){ensureAudio(); if(droneVoice){releaseVoice(droneVoice,false);droneVoice=null;this.classList.remove('on');}else{droneVoice=createVoice(frequency(0,0),true);this.classList.add('on');}});
+  $('#makeEven').addEventListener('click',function(){var c=state.pattern.length;setMethod('even');$('#noteCount').value=c;applyState(evenPattern(state.edo,c),'Most-even '+c);});
+  $('#makeMos').addEventListener('click',function(){var g=Math.max(1,Math.min(state.edo-1,Number($('#generator').value)||Math.round(state.edo*7/12)));var c=Math.min(state.pattern.length,16);setMethod('mos');$('#mosCount').value=c;applyState(mosPattern(state.edo,g,c),'Generator '+g+' MOS');});
+  $('#generator').addEventListener('input',function(){$('#generatorEcho').textContent=this.value;});
+  $('#pattern').addEventListener('input',function(){
+    var p=parsePattern(this.value),sum=p.reduce(function(a,b){return a+b;},0);
+    // The Equal divisions box follows the step pattern: a valid pattern
+    // (3–16 positive whole-number steps, totalling 5–1200) sets the EDO
+    // to its sum as you type, so it never needs updating by hand. An
+    // incomplete or invalid pattern leaves the EDO box alone, and
+    // changing the EDO box by hand still works until the pattern
+    // changes again.
+    var ok = p.length >= 3 && p.length <= 16 && p.every(function(n){ return Number.isInteger(n) && n >= 1; }) && sum >= 5 && sum <= 1200;
+    if (ok) {
+      var edoEl = $('#edo'); if (edoEl) edoEl.value = sum;
+      var genEl = $('#generator'); if (genEl) genEl.max = Math.max(1, sum - 1);
+    }
+    $('#sumHint').textContent='sum '+sum+' / '+$('#edo').value;
+  });
+  $('#edo').addEventListener('input',function(){$('#sumHint').textContent='sum '+parsePattern($('#pattern').value).reduce(function(a,b){return a+b;},0)+' / '+this.value;$('#generator').max=Math.max(1,Number(this.value)-1);});
+  $$('.slot-btn').forEach(function(b){b.addEventListener('click',function(){ if(b.dataset.slot!==activeSlot) loadSlot(b.dataset.slot); });});
+  $('#swapSlots').addEventListener('click',swapSlots);
+  $('#copyAB').addEventListener('click',function(){ copySlot('A','B'); });
+  $('#copyBA').addEventListener('click',function(){ copySlot('B','A'); });
+  $('#overlayOn').addEventListener('change',function(){ overlayOn=this.checked; render(); });
+  $('#delayOn').addEventListener('change',updateDelay);
+  $('#delayMix').addEventListener('input',function(){ $('#delayMixOut').textContent=this.value+'%'; updateDelay(); });
+  $('#hpOn').addEventListener('change',updateBusFilters);
+  $('#lpOn').addEventListener('change',updateBusFilters);
+  $('#savePair').addEventListener('click',function(){
+    var name=($('#pairName').value||'').trim()||('Pair '+(loadSavedPairs().length+1));
+    var list=loadSavedPairs();
+    list.push({ name:name, A:{edo:slots.A.edo,pattern:slots.A.pattern.slice(),mode:slots.A.mode,name:slots.A.name}, B:{edo:slots.B.edo,pattern:slots.B.pattern.slice(),mode:slots.B.mode,name:slots.B.name} });
+    saveSavedPairs(list); $('#pairName').value=''; renderPairList();
+  });
+  window.addEventListener('keydown',function(e){
+    if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+    if(e.key==='`'){ e.preventDefault(); swapSlots(); return; }
+    var key=e.key.toLowerCase(), el=$('#keyboard')._shortcutEls&&$('#keyboard')._shortcutEls[key];
+    if(el&&!heldKeys[key]){e.preventDefault();heldKeys[key]=true;noteOn(el.dataset.id,frequency(Number(el.dataset.step),Number(el.dataset.octave)),el);}
+  });
+  window.addEventListener('keyup',function(e){
+    var key=e.key.toLowerCase(), el=$('#keyboard')._shortcutEls&&$('#keyboard')._shortcutEls[key];
+    if(el){heldKeys[key]=false;noteOff(el.dataset.id,el);}
+  });
+  window.addEventListener('blur',stopEverything);
+  updateBellHint(); render(); renderPairList();
+})();
+</script>
+<p>© Ed Swain</p>
+<p></p><a href="https://creativecommons.org/licenses/by-nc/4.0/deed.en">cc by-nc 4.0, </a>you may download this page for offline use, share it and mash it up with your own projects.</p>
+</body>
+</html>
